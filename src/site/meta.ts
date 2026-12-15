@@ -39,6 +39,7 @@ export const meta: DemoMeta = {
       'Search palette (Ctrl/Cmd+K) for pages, classes and coaches',
       'Comfort settings: text size, stronger contrast, a plain font and reduced motion',
       'Installable app that opens without a connection',
+      'Privacy centre: see, export, restore or delete everything saved on the device',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -61,12 +62,13 @@ export const meta: DemoMeta = {
       'بحث سريع (Ctrl/Cmd+K) عن الصفحات والحصص والمدربين',
       'إعدادات الراحة: حجم النص وتباين أقوى وخط بسيط وحركة أقل',
       'تطبيق قابل للتثبيت يفتح دون إنترنت',
+      'مركز الخصوصية: عرض كل ما حُفظ على الجهاز أو تصديره أو استعادته أو حذفه',
     ],
   },
-  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge', 'class-calendar', 'comfort', 'offline'],
+  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge', 'class-calendar', 'comfort', 'offline', 'privacy'],
   pages: {
-    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner', 'Lift log', 'Warm-up builder', 'Coach match', 'Muscle map', 'Challenge', 'Class calendar', 'Comfort settings', 'Offline app'],
-    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع', 'سجل الرفعات', 'إعداد الإحماء', 'مطابقة المدرب', 'خريطة العضلات', 'التحدي', 'تقويم الحصص', 'إعدادات الراحة', 'التطبيق دون إنترنت'],
+    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner', 'Lift log', 'Warm-up builder', 'Coach match', 'Muscle map', 'Challenge', 'Class calendar', 'Comfort settings', 'Offline app', 'Privacy centre'],
+    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع', 'سجل الرفعات', 'إعداد الإحماء', 'مطابقة المدرب', 'خريطة العضلات', 'التحدي', 'تقويم الحصص', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية'],
   },
   palette: [
     { name: { en: 'Iron black', ar: 'أسود الحديد' }, hex: '#0e0e0d' },
