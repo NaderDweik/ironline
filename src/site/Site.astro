@@ -1,4 +1,6 @@
 ---
+import SiteTools from '../features/site-tools/SiteTools.astro';
+import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
 import {
   content,
   schedule,
@@ -641,6 +643,7 @@ const split3 = splits['3'];
     <ClassCalendar lang={lang} />
     <CommandPalette lang={lang} />
 
+    <ComfortSettings lang={lang} />
     <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
       <header class="il-wrap il-phead">
         <p class="il-kicker" data-rv>{t.missing.kicker}</p>
@@ -709,6 +712,7 @@ const split3 = splits['3'];
         <button type="button" class="il-foot__top" data-il-top>{t.footer.top}<Icon name="arrow" size={16} /></button>
       </div>
     </div>
+    <SiteTools lang={lang} />
   </footer>
 </div>
 
