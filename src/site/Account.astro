@@ -2,6 +2,7 @@
 import { content } from './content';
 import Macros from './Macros.astro';
 import { strings as liftLog } from '../features/lift-log/strings';
+import { strings as guestPass } from '../features/guest-pass/strings';
 
 interface Props { lang: 'en' | 'ar'; }
 const { lang } = Astro.props;
@@ -48,6 +49,7 @@ const A = t.account;
         <p class="il-bk__empty" data-il-acct-empty>{A.empty}</p>
         <a class="il-btn il-btn--ghost il-acct__browse" href="#/classes">{A.browse}</a>
         <a class="il-btn il-btn--ghost il-acct__browse" href="#/lift-log">{liftLog[lang].link}</a>
+        <a class="il-btn il-btn--ghost il-acct__browse" href="#/guest-pass">{guestPass[lang].link}</a>
       </aside>
     </div>
 

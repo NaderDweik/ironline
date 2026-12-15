@@ -1,0 +1,233 @@
+---
+import type { Lang } from '../../types';
+import { content } from '../../site/content';
+import { strings } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = strings[lang];
+const t = content[lang];
+const copy = JSON.stringify({
+  s,
+  lang,
+  levels: t.classes.levels,
+  disciplines: t.classes.disciplines,
+  names: t.classes.names,
+  days: t.days.long,
+  coaches: t.coaches.list.map((c) => ({ id: c.id, name: c.name })),
+  levelIds: ['beginner', 'intermediate', 'advanced'],
+  disciplineIds: ['strength', 'hiit', 'spin', 'boxing', 'mobility'],
+});
+---
+<section class="il-view kt-view" data-view="guest-pass" aria-labelledby="kt-h-guest" hidden>
+  <div class="il-wrap" data-kt-guest data-copy={copy}>
+    <p class="il-kicker" data-gp-kicker>{s.kicker}</p>
+    <h1 class="il-h2" id="kt-h-guest" tabindex="-1" data-gp-title>{s.title}</h1>
+    <p class="kt-lead" data-gp-lead>{s.lead}</p>
+    <div class="gp-layout">
+      <article class="gp-ticket" data-gp-ticket hidden>
+        <p class="gp-ticket__top">{s.ticketKicker}</p>
+        <p class="gp-ticket__month" data-gp-month></p>
+        <p class="gp-code" dir="ltr" data-gp-code></p>
+        <p class="gp-ticket__for" data-gp-for></p>
+        <p class="gp-ticket__valid" data-gp-valid></p>
+      </article>
+      <div class="gp-side">
+        <div class="kt-card" data-gp-member>
+          <label class="kt-field">{s.level}
+            <select name="level">
+              <option value="beginner">{t.classes.levels.beginner}</option>
+              <option value="intermediate">{t.classes.levels.intermediate}</option>
+              <option value="advanced">{t.classes.levels.advanced}</option>
+            </select>
+          </label>
+          <label class="kt-field">{s.discipline}
+            <select name="discipline">
+              <option value="strength">{t.classes.disciplines.strength}</option>
+              <option value="hiit">{t.classes.disciplines.hiit}</option>
+              <option value="spin">{t.classes.disciplines.spin}</option>
+              <option value="boxing">{t.classes.disciplines.boxing}</option>
+              <option value="mobility">{t.classes.disciplines.mobility}</option>
+            </select>
+          </label>
+          <h2>{s.shareTitle}</h2>
+          <p>{s.shareText}</p>
+          <div class="kt-row">
+            <input class="gp-link" type="text" readonly dir="ltr" aria-label={s.shareTitle} data-gp-link />
+            <button class="il-btn il-btn--lime" type="button" data-gp-copy>{s.copy}</button>
+          </div>
+          <p class="gp-lands" data-gp-lands></p>
+          <p class="gp-demo">{s.demo}</p>
+        </div>
+        <div class="kt-card" data-gp-guest hidden>
+          <h2 data-gp-class-title></h2>
+          <p data-gp-class-line></p>
+          <p data-gp-class-note></p>
+          <a class="il-btn il-btn--lime" href="#/classes" data-gp-see>{s.seeTimetable}</a>
+        </div>
+        <div class="kt-card" data-gp-bad hidden>
+          <p data-gp-msg></p>
+          <a class="il-btn il-btn--ghost" href="#/classes">{s.seeTimetable}</a>
+        </div>
+      </div>
+    </div>
+    <p class="kt-status" role="status" data-gp-status></p>
+  </div>
+</section>
+
+<style is:global>
+  .gp-layout { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+  .gp-layout > * { min-width: 0; }
+  .gp-side { display: grid; gap: 18px; min-width: 0; }
+  .gp-ticket { position: relative; display: grid; gap: 6px; padding: clamp(22px, 4vw, 34px); background: var(--lime-bg); color: var(--on-accent); border-radius: 18px; overflow: hidden; }
+  .gp-ticket__top { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+  .gp-ticket__month { margin: 14px 0 0; font-weight: 600; }
+  .gp-code { margin: 0; font-family: var(--fd); font-size: clamp(44px, 9vw, 72px); line-height: 1; letter-spacing: 0.06em; }
+  .gp-ticket__for { margin: 8px 0 26px; font-weight: 600; }
+  .gp-ticket__valid { margin: 0; font-size: 14px; line-height: 1.5; padding-top: 16px; border-top: 2px dashed color-mix(in srgb, var(--on-accent) 45%, transparent); }
+  .gp-link { flex: 1 1 220px; box-sizing: border-box; min-width: 0; min-height: 46px; padding: 10px 12px; font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 60%, transparent); border-radius: 10px; }
+  .gp-link:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  .gp-lands { margin: 14px 0 0; font-weight: 600; line-height: 1.5; }
+  .gp-demo { margin: 14px 0 0; font-size: 14px; line-height: 1.55; opacity: 0.85; }
+  .gp-ticket[hidden], .gp-side [hidden] { display: none !important; }
+</style>
+
+<script>
+  import type { Lang } from '../../types';
+  import type { strings } from './strings';
+  import { codeFrom, fromLink, monthKey, passLink, passState, storedCode, suitableClass, validPass, type GuestLevel, type Pass } from './logic';
+  import type { Discipline } from '../../site/content';
+
+  type Copy = (typeof strings)['en'];
+  interface Copied {
+    s: Copy; lang: Lang;
+    levels: Record<string, string>; disciplines: Record<string, string>; names: Record<string, string>;
+    days: string[]; coaches: { id: string; name: string }[];
+  }
+
+  const STORE = 'ironline-guest-pass-v1';
+  const root = document.querySelector<HTMLElement>('[data-kt-guest]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const c = JSON.parse(root.dataset.copy ?? '{}') as Copied;
+    const { s } = c;
+    const locale = c.lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB';
+    const monthFmt = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
+    const fill = (t: string, v: Record<string, string>) => t.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '');
+    const q = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const monthName = (key: string) => { const [y, m] = key.split('-').map(Number); return monthFmt.format(new Date(y, m - 1, 1)); };
+    const selects = { level: q<HTMLSelectElement>('[name="level"]'), discipline: q<HTMLSelectElement>('[name="discipline"]') };
+    const link = q<HTMLInputElement>('[data-gp-link]');
+    const status = q('[data-gp-status]');
+
+    /** The member's code for this month. Made once per month, then kept on this device. */
+    function memberCode(month: string): string {
+      let raw: unknown = null;
+      try { raw = JSON.parse(localStorage.getItem(STORE) ?? 'null'); } catch { raw = null; }
+      const kept = storedCode(raw, month);
+      if (kept) return kept;
+      const code = codeFrom(crypto.getRandomValues(new Uint8Array(8)));
+      try { localStorage.setItem(STORE, JSON.stringify({ m: month, c: code })); } catch { /* the code still works for this visit */ }
+      return code;
+    }
+
+    const setTicket = (p: Pass) => {
+      q('[data-gp-ticket]').hidden = false;
+      q('[data-gp-month]').textContent = monthName(p.m);
+      q('[data-gp-code]').textContent = p.c;
+      q('[data-gp-for]').textContent = fill(s.ticketFor, { level: c.levels[p.l] ?? p.l, discipline: c.disciplines[p.g] ?? p.g });
+      q('[data-gp-valid]').textContent = fill(s.ticketValid, { month: monthName(p.m) });
+    };
+
+    const classText = (slot: { cls: string; day: number; time: string; coach: string }) => ({
+      name: c.names[slot.cls] ?? slot.cls,
+      day: c.days[slot.day] ?? '',
+      time: slot.time,
+      coach: c.coaches.find((x) => x.id === slot.coach)?.name ?? slot.coach,
+    });
+
+    function showMember(now: Date) {
+      q('[data-gp-kicker]').textContent = s.kicker;
+      q('[data-gp-title]').textContent = s.title;
+      q('[data-gp-lead]').textContent = s.lead;
+      q('[data-gp-member]').hidden = false;
+      q('[data-gp-guest]').hidden = true;
+      q('[data-gp-bad]').hidden = true;
+      const month = monthKey(now);
+      const code = memberCode(month);
+      const pass: Pass = { v: 1, m: month, c: code, g: selects.discipline.value as Discipline, l: selects.level.value as GuestLevel };
+      setTicket(pass);
+      link.value = passLink(location.href.split('#')[0], pass);
+      const pick = suitableClass(pass.g, pass.l);
+      const lands = q('[data-gp-lands]');
+      if (pick) {
+        const t = classText(pick.slot);
+        lands.textContent = fill(s.lands, { name: t.name, day: t.day, time: t.time, coach: t.coach });
+      } else lands.textContent = s.noClass;
+    }
+
+    function showGuest(raw: string, now: Date) {
+      q('[data-gp-kicker]').textContent = s.guestKicker;
+      q('[data-gp-title]').textContent = s.guestTitle;
+      q('[data-gp-lead]').textContent = s.guestLead;
+      q('[data-gp-member]').hidden = true;
+      q('[data-gp-guest]').hidden = true;
+      q('[data-gp-bad]').hidden = true;
+      q('[data-gp-ticket]').hidden = true;
+      const pass = validPass(fromLink(raw));
+      const bad = q('[data-gp-bad]');
+      if (!pass) { q('[data-gp-msg]').textContent = s.bad; bad.hidden = false; return; }
+      const state = passState(pass, now);
+      if (state !== 'current') {
+        q('[data-gp-msg]').textContent = fill(state === 'ended' ? s.ended : s.early, { month: monthName(pass.m) });
+        bad.hidden = false;
+        return;
+      }
+      setTicket(pass);
+      const guest = q('[data-gp-guest]');
+      guest.hidden = false;
+      const pick = suitableClass(pass.g, pass.l);
+      if (!pick) {
+        q('[data-gp-class-title]').textContent = s.firstClass;
+        q('[data-gp-class-line]').textContent = s.noClass;
+        q('[data-gp-class-note]').textContent = '';
+        q<HTMLAnchorElement>('[data-gp-see]').href = '#/classes';
+        return;
+      }
+      const t = classText(pick.slot);
+      q('[data-gp-class-title]').textContent = s.firstClass;
+      q('[data-gp-class-line]').textContent = `${t.name} · ${t.day} · ${t.time} · ${t.coach}`;
+      q('[data-gp-class-note]').textContent = pick.step > 0 ? s.step : s.open;
+      q<HTMLAnchorElement>('[data-gp-see]').href = `#/classes?d=${pass.g}`;
+    }
+
+    const rawGuest = () => {
+      const hash = location.hash;
+      if (!hash.startsWith('#/guest-pass')) return null;
+      const qs = new URLSearchParams(hash.split('?')[1] ?? '');
+      return qs.has('d') ? qs.get('d')! : null;
+    };
+
+    function render() {
+      const now = new Date();
+      const d = rawGuest();
+      if (d !== null) showGuest(d, now);
+      else showMember(now);
+    }
+
+    selects.level.addEventListener('change', () => { if (rawGuest() === null) render(); });
+    selects.discipline.addEventListener('change', () => { if (rawGuest() === null) render(); });
+    link.addEventListener('focus', () => link.select());
+    q('[data-gp-copy]').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(link.value);
+        status.textContent = s.copied;
+      } catch {
+        link.select();
+        status.textContent = s.copyFail;
+      }
+    });
+    window.addEventListener('hashchange', () => { status.textContent = ''; render(); });
+    render();
+  }
+</script>
