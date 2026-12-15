@@ -24,6 +24,8 @@ import OneRepMax from '../features/one-rep-max/OneRepMax.astro';
 import { strings as oneRm } from '../features/one-rep-max/strings';
 import WorkoutTimer from '../features/workout-timer/WorkoutTimer.astro';
 import { strings as timer } from '../features/workout-timer/strings';
+import WeekPlanner from '../features/week-planner/WeekPlanner.astro';
+import { strings as planner } from '../features/week-planner/strings';
 
 interface Props { lang: 'en' | 'ar'; }
 const { lang } = Astro.props;
@@ -246,6 +248,7 @@ const split3 = splits['3'];
         <nav class="il-chips il-tools" aria-label={oneRm[lang].toolsLabel} data-rv>
           <a class="il-chip" href="#/one-rep-max">{oneRm[lang].link}</a>
           <a class="il-chip" href="#/workout-timer">{timer[lang].link}</a>
+          <a class="il-chip" href="#/week-planner">{planner[lang].link}</a>
         </nav>
       </header>
 
@@ -605,6 +608,7 @@ const split3 = splits['3'];
     <!-- ============ NOT FOUND ============ -->
     <OneRepMax lang={lang} />
     <WorkoutTimer lang={lang} />
+    <WeekPlanner lang={lang} />
 
     <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
       <header class="il-wrap il-phead">
@@ -656,6 +660,7 @@ const split3 = splits['3'];
             {t.nav.items.map((i) => <li><a href={navHref(i.id)}>{i.label}</a></li>)}
             <li><a href="#/one-rep-max">{oneRm[lang].footer}</a></li>
             <li><a href="#/workout-timer">{timer[lang].footer}</a></li>
+            <li><a href="#/week-planner">{planner[lang].footer}</a></li>
           </ul>
         </div>
       </div>

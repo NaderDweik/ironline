@@ -1,0 +1,175 @@
+---
+// View #/week-planner: goal and training days in, one class a day out, no clashes.
+import { content } from '../../site/content';
+import { strings } from './strings';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const c = content[lang];
+const goals = ['strength', 'conditioning', 'mobility'] as const;
+const dayNames = c.days.long;
+---
+<section class="il-view il-wp-view" data-view="week-planner" aria-labelledby="il-h-wp" hidden>
+  <header class="il-wrap il-phead">
+    <p class="il-kicker" data-rv>{s.kicker}</p>
+    <h1 class="il-ptitle" id="il-h-wp" tabindex="-1" data-rv>{s.title}</h1>
+    <p class="il-lede" data-rv>{s.lede}</p>
+  </header>
+
+  <div class="il-wrap il-wp" data-wp>
+    <div class="il-wp__grid">
+      <form class="il-form il-wp__form" novalidate data-wp-form data-rv>
+        <fieldset class="il-field il-field--set">
+          <legend>{s.goalLabel}</legend>
+          <div class="il-chips il-wp__goals">
+            {goals.map((g, i) => (
+              <label class="il-chip il-wp__opt">
+                <input type="radio" name="goal" value={g} checked={i === 0} />
+                <span>{s[g]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div class="il-field">
+          <label for="il-wp-days">{s.days}</label>
+          <input id="il-wp-days" name="days" type="number" inputmode="numeric" min="1" max="6" step="1" value="3" dir="ltr" aria-describedby="il-wp-err" />
+        </div>
+        <p class="il-rm__err" id="il-wp-err" role="alert" hidden data-wp-err>{s.invalid}</p>
+      </form>
+
+      <section class="il-wp__out" aria-labelledby="il-h-wp-out">
+        <h2 class="il-rm__h" id="il-h-wp-out" tabindex="-1">{s.yourWeek}</h2>
+        <ol class="il-wp__week" data-wp-week>
+          {dayNames.slice(0, 6).map((name, i) => (
+            <li class="il-wp__row" data-wp-row={i}>
+              <p class="il-wp__day">{name}</p>
+              <div class="il-wp__what" data-wp-what>
+                <p class="il-wp__rest">{s.rest}</p>
+              </div>
+            </li>
+          ))}
+          <li class="il-wp__row il-wp__row--fixed">
+            <p class="il-wp__day">{dayNames[6]}</p>
+            <div class="il-wp__what"><p class="il-wp__rest">{s.openGym}</p></div>
+          </li>
+        </ol>
+        <p class="il-rm__note il-wp__short" aria-live="polite" data-wp-short></p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { planWeek, type Goal, type Slot, type Discipline, type Pick } from './logic';
+  import { content, schedule, classDiscipline } from '../../site/content';
+  import { strings } from './strings';
+
+  const root = document.querySelector<HTMLElement>('[data-wp]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const lang = root.closest('[data-il]')?.getAttribute('data-lang') === 'ar' ? 'ar' : 'en';
+    const s = strings[lang];
+    const c = content[lang];
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel);
+    const form = q<HTMLFormElement>('[data-wp-form]');
+    const daysIn = q<HTMLInputElement>('#il-wp-days');
+    const err = q<HTMLElement>('[data-wp-err]');
+    const short = q<HTMLElement>('[data-wp-short]');
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('[data-wp-row]'));
+    if (!form || !daysIn || !err || !short) return;
+
+    const bySlot = new Map(schedule.map((x) => [x.id, x]));
+    const slots: Slot[] = schedule.map((x) => ({
+      id: x.id,
+      day: x.day,
+      time: x.time,
+      dur: x.dur,
+      discipline: classDiscipline[x.cls] as Discipline,
+    }));
+
+    const el = (tag: string, cls: string, text: string) => {
+      const node = document.createElement(tag);
+      node.className = cls;
+      node.textContent = text;
+      return node;
+    };
+
+    const fill = (text: string, vars: Record<string, string | number>) =>
+      text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+
+    const renderPick = (what: HTMLElement, pick: Pick | undefined) => {
+      what.replaceChildren();
+      if (!pick) {
+        what.append(el('p', 'il-wp__rest', s.rest));
+        return;
+      }
+      const item = bySlot.get(pick.slot.id);
+      if (!item) return;
+      const coach = c.coaches.list.find((x) => x.id === item.coach)?.name ?? item.coach;
+      what.append(
+        el('p', 'il-wp__cls', c.classes.names[item.cls]),
+        el('p', 'il-wp__meta', `${item.time} · ${item.dur} ${c.classes.min} · ${c.classes.with} ${coach} · ${c.classes.levels[item.level]}`),
+      );
+    };
+
+    const update = () => {
+      const goal = (form.querySelector<HTMLInputElement>('input[name="goal"]:checked')?.value ?? 'strength') as Goal;
+      const plan = planWeek(slots, goal, Number(daysIn.value));
+      err.hidden = plan !== null;
+      if (!plan) {
+        short.textContent = '';
+        return;
+      }
+      rows.forEach((row, i) => {
+        const pick = plan.picks.find((p) => p.day === i);
+        renderPick(row.querySelector<HTMLElement>('[data-wp-what]')!, pick);
+        row.classList.toggle('is-picked', Boolean(pick));
+      });
+      short.textContent = plan.missing > 0 ? fill(s.short, { n: plan.picks.length, asked: Number(daysIn.value) }) : '';
+    };
+
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    update();
+  }
+</script>
+
+<style is:global>
+  .il-wp { display: grid; gap: 40px; padding-block: 8px 80px; min-width: 0; }
+  .il-wp__grid { display: grid; gap: 32px; align-items: start; min-width: 0; }
+  .il-wp__form { min-width: 0; }
+  .il-wp__goals { gap: 10px; }
+  /* chips are labels, so override the shared .il-field label rule (uppercase, no padding) */
+  .il-wp__goals .il-wp__opt { padding: 0 18px; font-size: 14.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--chalk); }
+  .il:lang(ar) .il-wp__goals .il-wp__opt { font-size: 15px; }
+  .il-wp__opt { position: relative; cursor: pointer; }
+  .il-wp__opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  .il-wp__opt:has(input:checked) { background: var(--chalk); border-color: var(--chalk); color: var(--ink); }
+  .il-wp__opt:has(input:focus-visible) { outline: 3px solid var(--lime); outline-offset: 3px; }
+  .il-wp__out {
+    display: grid; gap: 18px; align-content: start; min-width: 0;
+    padding: clamp(22px, 4vw, 40px); background: var(--ink-2); border: 1px solid var(--line);
+  }
+  .il-wp__week { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .il-wp__row {
+    display: grid; grid-template-columns: minmax(96px, 128px) minmax(0, 1fr); gap: 16px;
+    padding: 16px 0; border-bottom: 1px solid var(--line); min-width: 0;
+  }
+  .il-wp__day {
+    font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt);
+    font-size: 1.3rem; line-height: 1.2; color: var(--mute);
+  }
+  .il:lang(ar) .il-wp__day { font-size: 1.1rem; }
+  .il-wp__row.is-picked .il-wp__day { color: var(--lime); }
+  .il-wp__what { display: grid; gap: 4px; min-width: 0; align-content: start; }
+  .il-wp__cls { font-weight: 700; font-size: 1.05rem; line-height: 1.3; }
+  .il-wp__meta { font-size: 14px; color: var(--mute); }
+  .il-wp__rest { font-size: 15px; color: var(--mute); }
+  .il-wp__row--fixed .il-wp__rest { color: var(--mute); }
+  .il-wp__short { min-height: 1.5em; color: var(--orange); }
+  @media (min-width: 900px) {
+    .il-wp__grid { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+  }
+</style>
