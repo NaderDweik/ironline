@@ -26,6 +26,7 @@ export const meta: DemoMeta = {
       'Free trial pass form with live ticket preview',
       'Training split helper',
       'Member dashboard with bookings, streak and macro calculator',
+      'One-rep max calculator with plate loader and percentage table',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -35,12 +36,13 @@ export const meta: DemoMeta = {
       'نموذج تذكرة تجربة مجانية مع معاينة حيّة',
       'مساعد تقسيم التمارين',
       'لوحة عضو مع الحجوزات والسلسلة وحاسبة الماكروز',
+      'حاسبة أقصى تكرار واحد مع محمّل الأوزان وجدول النسب',
     ],
   },
-  views: ['', 'classes', 'plans', 'coaches', 'join', 'account'],
+  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max'],
   pages: {
-    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial'],
-    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية'],
+    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max'],
+    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد'],
   },
   palette: [
     { name: { en: 'Iron black', ar: 'أسود الحديد' }, hex: '#0e0e0d' },

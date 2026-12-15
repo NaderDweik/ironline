@@ -1,0 +1,235 @@
+---
+// View #/one-rep-max: estimate a max from one set, a percentage table and a plate loader.
+import { strings } from './strings';
+import { PERCENTS, BAR_KG } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+---
+<section class="il-view il-rm-view" data-view="one-rep-max" aria-labelledby="il-h-rm" hidden>
+  <header class="il-wrap il-phead">
+    <p class="il-kicker" data-rv>{s.kicker}</p>
+    <h1 class="il-ptitle" id="il-h-rm" tabindex="-1" data-rv>{s.title}</h1>
+    <p class="il-lede" data-rv>{s.lede}</p>
+  </header>
+
+  <div class="il-wrap il-rm" data-rm>
+    <div class="il-rm__grid">
+      <form class="il-form il-rm__form" novalidate data-rm-form data-rv>
+        <div class="il-field">
+          <label for="il-rm-w">{s.weight}</label>
+          <input id="il-rm-w" name="weight" type="number" inputmode="decimal" min="1" max="1000" step="0.5" value="100" dir="ltr" aria-describedby="il-rm-err" />
+        </div>
+        <div class="il-field">
+          <label for="il-rm-r">{s.reps}</label>
+          <input id="il-rm-r" name="reps" type="number" inputmode="numeric" min="1" max="12" step="1" value="5" dir="ltr" aria-describedby="il-rm-err" />
+        </div>
+        <div class="il-field">
+          <label for="il-rm-f">{s.formula}</label>
+          <select id="il-rm-f" name="formula" class="il-rm__select">
+            <option value="epley">{s.epley}</option>
+            <option value="brzycki">{s.brzycki}</option>
+          </select>
+        </div>
+        <p class="il-rm__err" id="il-rm-err" role="alert" hidden data-rm-err>{s.invalid}</p>
+      </form>
+
+      <div class="il-rm__out" data-rm-out>
+        <p class="il-kicker">{s.estimate}</p>
+        <p class="il-rm__big" data-rm-est aria-live="polite"></p>
+        <p class="il-rm__note">{s.estimateNote}</p>
+        <div class="il-rm__table-wrap">
+          <table class="il-rm__table">
+            <caption class="il-sr">{s.table}</caption>
+            <thead>
+              <tr><th scope="col">{s.share}</th><th scope="col">{s.kgCol}</th></tr>
+            </thead>
+            <tbody data-rm-rows>
+              {PERCENTS.map((p) => (
+                <tr data-pct={p}><th scope="row">{p}%</th><td></td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <section class="il-rm__plates" aria-labelledby="il-h-plates" data-rv>
+      <h2 class="il-rm__h" id="il-h-plates" tabindex="-1">{s.plateTitle}</h2>
+      <div class="il-rm__plate-grid">
+        <form class="il-rm__target" novalidate data-rm-target>
+          <div class="il-field">
+            <label for="il-rm-t">{s.target}</label>
+            <input id="il-rm-t" name="target" type="number" inputmode="decimal" min="20" max="400" step="0.25" value="116.5" dir="ltr" aria-describedby="il-rm-t-note il-rm-t-err" />
+          </div>
+          <p class="il-rm__note" id="il-rm-t-note">{s.targetNote}</p>
+          <p class="il-rm__err" id="il-rm-t-err" role="alert" hidden data-rm-t-err>{s.targetInvalid}</p>
+        </form>
+        <svg class="il-rm__svg" viewBox="0 0 600 120" role="img" aria-label={s.drawLabel.replace('{kg}', String(BAR_KG))} data-rm-bar focusable="false"></svg>
+        <p class="il-rm__status" aria-live="polite" data-rm-status></p>
+        <p class="il-rm__note" data-rm-side></p>
+      </div>
+    </section>
+  </div>
+</section>
+
+<script>
+  import { estimateOneRepMax, percentTable, loadPlates, BAR_KG, MAX_TARGET_KG, type Formula } from './logic';
+  import { strings } from './strings';
+
+  const root = document.querySelector<HTMLElement>('[data-rm]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const lang = root.closest('[data-il]')?.getAttribute('data-lang') === 'ar' ? 'ar' : 'en';
+    const s = strings[lang];
+    const fill = (text: string, vars: Record<string, string | number>) =>
+      text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel);
+    const NS = 'http://www.w3.org/2000/svg';
+
+    const form = q<HTMLFormElement>('[data-rm-form]');
+    const targetForm = q<HTMLFormElement>('[data-rm-target]');
+    const weightIn = q<HTMLInputElement>('#il-rm-w');
+    const repsIn = q<HTMLInputElement>('#il-rm-r');
+    const formulaIn = q<HTMLSelectElement>('#il-rm-f');
+    const targetIn = q<HTMLInputElement>('#il-rm-t');
+    const err = q<HTMLElement>('[data-rm-err]');
+    const targetErr = q<HTMLElement>('[data-rm-t-err]');
+    const est = q<HTMLElement>('[data-rm-est]');
+    const rows = q<HTMLElement>('[data-rm-rows]');
+    const bar = q<SVGSVGElement>('[data-rm-bar]');
+    const status = q<HTMLElement>('[data-rm-status]');
+    const side = q<HTMLElement>('[data-rm-side]');
+    if (!form || !targetForm || !weightIn || !repsIn || !formulaIn || !targetIn || !err || !targetErr || !est || !rows || !bar || !status || !side) return;
+
+    let targetTouched = false;
+
+    const el = (name: string, attrs: Record<string, string | number> = {}) => {
+      const node = document.createElementNS(NS, name);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+      return node;
+    };
+
+    /* Draw the bar: sleeves on the centre line, plates outwards, heaviest next to the collar. */
+    const drawBar = (perSide: number[]) => {
+      const mid = 300;
+      const plateW = 12;
+      const step = 14;
+      bar.replaceChildren(
+        el('rect', { x: 20, y: 56, width: 560, height: 8, class: 'il-rm__shaft' }),
+        el('rect', { x: mid - 14, y: 51, width: 14, height: 18, class: 'il-rm__sleeve' }),
+        el('rect', { x: mid, y: 51, width: 14, height: 18, class: 'il-rm__sleeve' }),
+      );
+      perSide.forEach((kg, i) => {
+        const h = 36 + kg * 2.2;
+        const y = 60 - h / 2;
+        const right = mid + 14 + i * step;
+        const left = mid - 14 - plateW - i * step;
+        for (const x of [right, left]) {
+          bar.appendChild(el('rect', { x, y, width: plateW, height: h, rx: 2, class: 'il-rm__plate', 'data-kg': kg }));
+        }
+      });
+    };
+
+    const updatePlates = () => {
+      const load = loadPlates(Number(targetIn.value));
+      targetErr.hidden = load !== null;
+      if (!load) {
+        status.textContent = '';
+        side.textContent = '';
+        return;
+      }
+      drawBar(load.perSide);
+      bar.setAttribute('aria-label', fill(s.drawLabel, { kg: load.loaded }));
+      status.textContent =
+        load.remainder === 0 ? fill(s.exact, { kg: load.loaded }) : fill(s.short, { kg: load.loaded, rem: load.remainder });
+      side.textContent = load.perSide.length
+        ? `${s.eachSide}: ${load.perSide.join(' + ')} ${s.kg}`
+        : s.onlyBar;
+    };
+
+    const update = () => {
+      const formula: Formula = formulaIn.value === 'brzycki' ? 'brzycki' : 'epley';
+      const oneRm = estimateOneRepMax(Number(weightIn.value), Number(repsIn.value), formula);
+      err.hidden = oneRm !== null;
+      if (oneRm === null) {
+        est.textContent = '';
+        rows.querySelectorAll('td').forEach((td) => (td.textContent = ''));
+        return;
+      }
+      est.textContent = `${oneRm} ${s.kg}`;
+      const byPct = new Map(percentTable(oneRm).map((r) => [r.percent, r.kg]));
+      rows.querySelectorAll<HTMLTableRowElement>('tr[data-pct]').forEach((tr) => {
+        const kg = byPct.get(Number(tr.dataset.pct));
+        const td = tr.querySelector('td');
+        if (td) td.textContent = kg === undefined ? '' : `${kg} ${s.kg}`;
+      });
+      // default to the nearest 2.5 kg so the plates can make it exactly
+      if (!targetTouched) targetIn.value = String(Math.min(MAX_TARGET_KG, Math.max(BAR_KG, Math.round(oneRm / 2.5) * 2.5)));
+      updatePlates();
+    };
+
+    form.addEventListener('input', update);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    targetForm.addEventListener('input', () => {
+      targetTouched = true;
+      updatePlates();
+    });
+    targetForm.addEventListener('submit', (e) => e.preventDefault());
+    update();
+  }
+</script>
+
+<style is:global>
+  .il-rm { display: grid; gap: 48px; padding-block: 8px 80px; }
+  .il-rm__grid { display: grid; gap: 32px; align-items: start; min-width: 0; }
+  .il-rm__form { min-width: 0; }
+  .il-rm__select {
+    width: 100%; min-height: 54px; padding: 0 2px; border: 0; border-bottom: 2px solid var(--line-2); border-radius: 0;
+    background: transparent; color: var(--chalk); font: 500 1.15rem/1.2 var(--fb);
+  }
+  .il-rm__select option { background: var(--ink-2); color: var(--chalk); }
+  .il-rm__select:hover { border-bottom-color: var(--mute); }
+  .il-rm__err { color: var(--orange); font-weight: 600; font-size: 15px; }
+  .il-rm__err[hidden] { display: none; }
+  .il-rm__out {
+    display: grid; gap: 14px; align-content: start; min-width: 0;
+    padding: clamp(22px, 4vw, 40px); background: var(--ink-2); border: 1px solid var(--line);
+  }
+  .il-rm__big {
+    font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt);
+    font-size: clamp(3rem, 9vw, 5.5rem); line-height: 1; color: var(--lime);
+  }
+  .il-rm__note { font-size: 14.5px; color: var(--mute); }
+  .il-rm__table-wrap { overflow-x: auto; margin-top: 10px; }
+  .il-rm__table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .il-rm__table caption { caption-side: top; text-align: start; }
+  .il-rm__table th, .il-rm__table td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: start; }
+  .il-rm__table thead th { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+  .il-rm__table tbody th { font-weight: 600; color: var(--chalk); }
+  .il-rm__table td { font-weight: 600; }
+  .il-rm__plates { display: grid; gap: 24px; padding-top: 40px; border-top: 1px solid var(--line); min-width: 0; }
+  .il-rm__h {
+    font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt);
+    font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.1;
+  }
+  .il-rm__h:focus { outline: none; }
+  .il-rm__plate-grid { display: grid; gap: 22px; min-width: 0; }
+  .il-rm__target { display: grid; gap: 8px; max-width: 360px; min-width: 0; }
+  .il-rm__target .il-field { gap: 8px; }
+  .il-rm__svg {
+    width: 100%; height: auto; background: var(--ink-2); border: 1px solid var(--line);
+  }
+  .il-rm__shaft { fill: var(--steel); }
+  .il-rm__sleeve { fill: var(--chalk); }
+  .il-rm__plate[data-kg='25'] { fill: var(--orange); }
+  .il-rm__plate[data-kg='20'] { fill: var(--lime); }
+  .il-rm__plate[data-kg='15'] { fill: var(--chalk); }
+  .il-rm__plate[data-kg='10'] { fill: #b9bcc0; }
+  .il-rm__plate[data-kg='5'], .il-rm__plate[data-kg='2.5'], .il-rm__plate[data-kg='1.25'] { fill: var(--steel); }
+  .il-rm__status { font-size: 16px; font-weight: 600; }
+  @media (min-width: 900px) {
+    .il-rm__grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  }
+</style>
