@@ -30,6 +30,8 @@ import LiftLog from '../features/lift-log/LiftLog.astro';
 import { strings as lifts } from '../features/lift-log/strings';
 import WarmupBuilder from '../features/warmup-builder/WarmupBuilder.astro';
 import { strings as warm } from '../features/warmup-builder/strings';
+import CompareCoaches from '../features/compare-coaches/CompareCoaches.astro';
+import { strings as coachMatch } from '../features/compare-coaches/strings';
 import ThemeToggle from '../features/light-mode/ThemeToggle.astro';
 import { strings as planner } from '../features/week-planner/strings';
 
@@ -467,6 +469,7 @@ const split3 = splits['3'];
         <h1 class="il-ptitle" id="il-h-coaches" tabindex="-1" data-rv>{t.coaches.title}</h1>
         <p class="il-lede" data-rv>{t.coaches.intro}</p>
       </header>
+      <p class="il-wrap"><a class="il-link" href="#/coach-match">{coachMatch[lang].link}<Icon name="arrow" /></a></p>
       <div class="il-wrap il-coaches">
         {t.coaches.list.map((c, i) => (
           <article class:list={['il-coach', i % 2 === 1 && 'il-coach--alt']} aria-labelledby={`il-h-coach-${c.id}`} data-rv>
@@ -620,6 +623,7 @@ const split3 = splits['3'];
     <WeekPlanner lang={lang} />
     <LiftLog lang={lang} />
     <WarmupBuilder lang={lang} />
+    <CompareCoaches lang={lang} />
 
     <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
       <header class="il-wrap il-phead">
@@ -674,6 +678,7 @@ const split3 = splits['3'];
             <li><a href="#/week-planner">{planner[lang].footer}</a></li>
             <li><a href="#/lift-log">{lifts[lang].footer}</a></li>
             <li><a href="#/warm-up">{warm[lang].footer}</a></li>
+            <li><a href="#/coach-match">{coachMatch[lang].footer}</a></li>
           </ul>
         </div>
       </div>
