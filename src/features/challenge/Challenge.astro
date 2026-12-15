@@ -1,0 +1,222 @@
+---
+// View #/challenge: a 30-day challenge with one small task a day, a tick, a streak and recovery days. Stored on this device.
+import { strings } from './strings';
+import { LENGTH } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const days = Array.from({ length: LENGTH }, (_, i) => i + 1);
+---
+<section class="il-view il-ch-view" data-view="challenge" aria-labelledby="il-h-ch" hidden>
+  <header class="il-wrap il-phead">
+    <p class="il-kicker" data-rv>{s.kicker}</p>
+    <h1 class="il-ptitle" id="il-h-ch" tabindex="-1" data-rv>{s.title}</h1>
+    <p class="il-lede" data-rv>{s.lede}</p>
+  </header>
+
+  <div class="il-wrap il-ch" data-ch>
+    <div class="il-ch__grid">
+      <div class="il-ch__main" data-rv>
+        <p class="il-ch__day" aria-live="polite" data-ch-day></p>
+
+        <section class="il-ch__today" aria-labelledby="il-h-ch-today">
+          <h2 class="il-rm__h" id="il-h-ch-today" tabindex="-1">{s.taskTitle}</h2>
+          <p class="il-ch__task" data-ch-task></p>
+          <div class="il-ch__ctrl">
+            <button type="button" class="il-btn il-btn--lime" disabled data-ch-mark>{s.mark}</button>
+            <button type="button" class="il-btn il-btn--ghost" data-ch-start>{s.start}</button>
+          </div>
+          <p class="il-rm__note" aria-live="polite" data-ch-status></p>
+        </section>
+
+        <div class="il-ch__streak">
+          <p class="il-ch__num" data-ch-streak>0</p>
+          <p class="il-ch__label">{s.streak}: {s.streakUnit}</p>
+        </div>
+
+        <ul class="il-ch__rules">
+          {s.rules.map((r) => <li>{r}</li>)}
+        </ul>
+        <div class="il-ch__ctrl">
+          <button type="button" class="il-btn il-btn--ghost" data-ch-restart hidden>{s.restart}</button>
+        </div>
+        <p class="il-rm__note">{s.storage}</p>
+        <p class="il-rm__note il-ch__safety">{s.safety}</p>
+      </div>
+
+      <section class="il-ch__board" aria-labelledby="il-h-ch-grid" data-rv>
+        <h2 class="il-rm__h" id="il-h-ch-grid" tabindex="-1">{s.gridTitle}</h2>
+        <ol class="il-ch__cells" data-ch-cells>
+          {days.map((n) => (
+            <li class="il-ch__cell is-upcoming" data-ch-cell={n}>
+              <span class="il-ch__n">{n}</span>
+              <span class="il-sr" data-ch-cell-label>{n}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { addDays, canTick, dateKey, dayNumber, EMPTY, isDone, isRecovery, LENGTH, parseState, startOn, streakAt, taskFor, toggleDay, type ChallengeState } from './logic';
+  import { strings } from './strings';
+
+  const root = document.querySelector<HTMLElement>('[data-ch]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const lang = root.closest('[data-il]')?.getAttribute('data-lang') === 'ar' ? 'ar' : 'en';
+    const s = strings[lang];
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel);
+    const dayEl = q<HTMLElement>('[data-ch-day]');
+    const taskEl = q<HTMLElement>('[data-ch-task]');
+    const markBtn = q<HTMLButtonElement>('[data-ch-mark]');
+    const startBtn = q<HTMLButtonElement>('[data-ch-start]');
+    const restartBtn = q<HTMLButtonElement>('[data-ch-restart]');
+    const statusEl = q<HTMLElement>('[data-ch-status]');
+    const streakEl = q<HTMLElement>('[data-ch-streak]');
+    const cells = Array.from(root.querySelectorAll<HTMLElement>('[data-ch-cell]'));
+    if (!dayEl || !taskEl || !markBtn || !startBtn || !restartBtn || !statusEl || !streakEl || cells.length === 0) return;
+
+    const KEY = 'ironline-challenge-v1';
+    const fill = (text: string, vars: Record<string, string | number>) =>
+      text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const today = () => dateKey(new Date()); // read when used, so a day that passes is picked up
+    const states = s.states as Record<'done' | 'missed' | 'rest' | 'today' | 'upcoming', string>;
+
+    let st: ChallengeState = EMPTY;
+    try {
+      st = parseState(JSON.parse(window.localStorage.getItem(KEY) ?? 'null'));
+    } catch {
+      /* storage unavailable or junk: start clean */
+    }
+    let armed = false; // restart needs a second press
+
+    const save = () => {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(st));
+      } catch {
+        /* ignore: the progress lasts for this visit only */
+      }
+    };
+
+    const render = () => {
+      const now = today();
+      const n = st.start ? dayNumber(st.start, now) : 0;
+      const running = st.start !== null && n >= 1 && n <= LENGTH;
+      const done = st.start !== null && st.done.includes(now);
+
+      dayEl.textContent = !st.start
+        ? s.notStarted
+        : n > LENGTH
+          ? fill(s.finished, { n: st.done.length })
+          : n < 1
+            ? s.notStarted
+            : fill(s.dayOf, { n });
+
+      const task = running ? taskFor(n) : null;
+      if (!task) taskEl.textContent = '';
+      else if (task.kind === 'rest') taskEl.textContent = s.recovery;
+      else {
+        const move = (s.moves as Record<string, string>)[task.id];
+        const detail = fill(task.timed ? s.taskTimed : s.taskLine, { sets: task.sets, amount: task.amount });
+        taskEl.textContent = `${move}. ${detail}`;
+      }
+
+      markBtn.disabled = !canTick(st, now);
+      markBtn.textContent = done ? s.undo : s.mark;
+      statusEl.textContent = !st.start ? s.notStarted : running ? (done ? s.doneMsg : s.openMsg) : n > LENGTH ? '' : s.notStarted;
+
+      startBtn.hidden = st.start !== null && n >= 1; // a start date in the future, or a finished run, can be begun again from today
+      restartBtn.hidden = st.start === null;
+      restartBtn.textContent = armed ? s.confirmRestart : s.restart;
+      streakEl.textContent = String(streakAt(st, now));
+
+      cells.forEach((cell) => {
+        const d = Number(cell.dataset.chCell);
+        let state: keyof typeof states = 'upcoming';
+        if (st.start) {
+          const key = addDays(st.start, d - 1);
+          if (st.done.includes(key)) state = 'done';
+          else if (d === n) state = 'today';
+          else if (isRecovery(d)) state = 'rest';
+          else if (d < n) state = 'missed';
+        }
+        cell.className = `il-ch__cell is-${state}`;
+        const label = cell.querySelector<HTMLElement>('[data-ch-cell-label]');
+        if (label) label.textContent = `${fill(s.cellLabel, { n: d })}: ${states[state]}`;
+      });
+    };
+
+    markBtn.addEventListener('click', () => {
+      armed = false;
+      const now = today();
+      if (!canTick(st, now)) return;
+      st = toggleDay(st, now);
+      save();
+      render();
+    });
+
+    startBtn.addEventListener('click', () => {
+      armed = false;
+      st = startOn(today());
+      save();
+      render();
+      q<HTMLElement>('#il-h-ch-today')?.focus({ preventScroll: true });
+    });
+
+    restartBtn.addEventListener('click', () => {
+      if (!armed) {
+        armed = true;
+        render();
+        return;
+      }
+      armed = false;
+      st = EMPTY;
+      save();
+      render();
+      statusEl.textContent = s.restarted;
+      startBtn.focus();
+    });
+
+    /* Picks up a new day when the visitor comes back to the tab. */
+    window.addEventListener('focus', render);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') render();
+    });
+    render();
+  }
+</script>
+
+<style is:global>
+  .il-ch { display: grid; gap: 40px; padding-block: 8px 80px; min-width: 0; }
+  .il-ch__grid { display: grid; gap: 32px; align-items: start; min-width: 0; }
+  .il-ch__main, .il-ch__board { min-width: 0; display: grid; gap: 18px; align-content: start; }
+  .il-ch__day { font-family: var(--fd); font-weight: var(--fdw); font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1; margin: 0; color: var(--lime); }
+  .il-ch__today { display: grid; gap: 14px; padding: clamp(22px, 4vw, 36px); background: var(--ink-2); border: 1px solid var(--line); }
+  .il-ch__task { font-weight: 600; font-size: 1.1rem; line-height: 1.4; margin: 0; }
+  .il-ch__ctrl { display: flex; flex-wrap: wrap; gap: 12px; }
+  .il-ch__ctrl .il-btn { min-width: 170px; min-height: 48px; }
+  .il-ch__ctrl .il-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .il-ch__streak { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .il-ch__num { font-family: var(--fd); font-weight: var(--fdw); font-size: 3.2rem; line-height: 1; margin: 0; font-variant-numeric: tabular-nums; }
+  .il-ch__label { color: var(--mute); margin: 0; }
+  .il-ch__rules { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--line); }
+  .il-ch__rules li { position: relative; padding: 12px 0 12px 22px; border-bottom: 1px solid var(--line); color: var(--chalk); font-size: 15px; line-height: 1.5; }
+  .il:lang(ar) .il-ch__rules li { padding: 12px 22px 12px 0; }
+  .il-ch__rules li::before { content: ''; position: absolute; inset-inline-start: 0; top: 1.2em; width: 6px; height: 6px; background: var(--orange); }
+  .il-ch__safety { color: var(--mute); }
+  .il-ch__cells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .il-ch__cell { position: relative; aspect-ratio: 1; min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid var(--line-2); background: transparent; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--chalk); }
+  .il-ch__cell.is-done { background: var(--lime-bg); border-color: var(--lime-bg); color: var(--on-accent); }
+  .il-ch__cell.is-today { border: 2px solid var(--lime); }
+  .il-ch__cell.is-missed { color: var(--mute); border-style: dashed; }
+  .il-ch__cell.is-rest { color: var(--orange); }
+  .il-ch__cell.is-upcoming { color: var(--mute); opacity: 0.75; }
+  .il-ch__n { font-family: var(--fd); font-weight: var(--fdw); font-size: 1.2rem; }
+  @media (min-width: 900px) {
+    .il-ch__grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+  }
+</style>
