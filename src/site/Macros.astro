@@ -1,0 +1,226 @@
+---
+import { content } from './content';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const M = content[lang].macros;
+const acts = ['sedentary', 'light', 'moderate', 'very'] as const;
+const goals = ['cut', 'maintain', 'bulk'] as const;
+---
+
+<div class="il-mc" data-il-macro>
+  <form class="il-mc__form" data-il-mform novalidate>
+    <fieldset class="il-mc__fs" data-il-mfield="sex">
+      <legend class="il-mc__label">{M.sex}</legend>
+      <div class="il-mc__opts">
+        <label class="il-mc__opt"><input type="radio" name="sex" value="m" /><span>{M.male}</span></label>
+        <label class="il-mc__opt"><input type="radio" name="sex" value="f" /><span>{M.female}</span></label>
+      </div>
+      <p class="il-mc__err" data-il-merr="sex" hidden></p>
+    </fieldset>
+
+    <div class="il-mc__row">
+      <div class="il-mc__field" data-il-mfield="age">
+        <label class="il-mc__label" for="il-mc-age">{M.age}</label>
+        <input id="il-mc-age" class="il-mc__in" name="age" type="number" inputmode="numeric" min="14" max="90" step="1" dir="ltr" />
+        <p class="il-mc__err" data-il-merr="age" hidden></p>
+      </div>
+      <div class="il-mc__field" data-il-mfield="weight">
+        <label class="il-mc__label" for="il-mc-weight">{M.weight}</label>
+        <input id="il-mc-weight" class="il-mc__in" name="weight" type="number" inputmode="decimal" min="30" max="250" step="0.5" dir="ltr" />
+        <p class="il-mc__err" data-il-merr="weight" hidden></p>
+      </div>
+      <div class="il-mc__field" data-il-mfield="height">
+        <label class="il-mc__label" for="il-mc-height">{M.height}</label>
+        <input id="il-mc-height" class="il-mc__in" name="height" type="number" inputmode="numeric" min="120" max="230" step="1" dir="ltr" />
+        <p class="il-mc__err" data-il-merr="height" hidden></p>
+      </div>
+    </div>
+
+    <div class="il-mc__field">
+      <label class="il-mc__label" for="il-mc-act">{M.activity}</label>
+      <select id="il-mc-act" class="il-mc__in" name="activity">
+        {acts.map((a) => <option value={a}>{M.activities[a]}</option>)}
+      </select>
+    </div>
+
+    <fieldset class="il-mc__fs">
+      <legend class="il-mc__label">{M.goal}</legend>
+      <div class="il-mc__opts">
+        {goals.map((g, i) => (
+          <label class="il-mc__opt"><input type="radio" name="goal" value={g} checked={i === 1} /><span>{M.goals[g]}</span></label>
+        ))}
+      </div>
+    </fieldset>
+
+    <p class="il-mc__sum" data-il-msum role="alert" hidden></p>
+    <button type="submit" class="il-btn il-btn--lime il-mc__btn" data-il-mbtn>{M.calc}</button>
+  </form>
+
+  <div class="il-mc__out" data-il-mout hidden aria-labelledby="il-mc-res">
+    <h3 class="il-mc__res" id="il-mc-res">{M.resultTitle}</h3>
+    <dl class="il-mc__tiles">
+      <div class="il-mc__tile il-mc__tile--kcal"><dt>{M.kcal}</dt><dd><b data-il-mv="kcal" dir="ltr">0</b> <small>{M.kcalUnit}</small></dd></div>
+      <div class="il-mc__tile"><dt>{M.protein}</dt><dd><b data-il-mv="protein" dir="ltr">0</b> <small>{M.unit}</small></dd></div>
+      <div class="il-mc__tile"><dt>{M.carbs}</dt><dd><b data-il-mv="carbs" dir="ltr">0</b> <small>{M.unit}</small></dd></div>
+      <div class="il-mc__tile"><dt>{M.fat}</dt><dd><b data-il-mv="fat" dir="ltr">0</b> <small>{M.unit}</small></dd></div>
+    </dl>
+    <div class="il-mc__bar" aria-hidden="true">
+      <span data-il-mbar="protein"></span><span data-il-mbar="carbs"></span><span data-il-mbar="fat"></span>
+    </div>
+    <p class="il-mc__note">{M.note}</p>
+  </div>
+  <p class="il-sr" aria-live="polite" data-il-mlive></p>
+</div>
+
+<script define:vars={{ copy: M }}>
+  (() => {
+    const root = document.querySelector('[data-il-macro]');
+    if (!root) return;
+    const form = root.querySelector('[data-il-mform]');
+    const sum = root.querySelector('[data-il-msum]');
+    const btn = root.querySelector('[data-il-mbtn]');
+    const out = root.querySelector('[data-il-mout]');
+    const live = root.querySelector('[data-il-mlive]');
+    const ACT = { sedentary: 1.2, light: 1.375, moderate: 1.55, very: 1.725 };
+    const ADJ = { cut: 0.8, maintain: 1, bulk: 1.1 };
+    const PROT = { cut: 2.2, maintain: 1.8, bulk: 2.0 };
+    const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+    const num = (name) => {
+      const v = String(form.elements[name].value).trim();
+      const n = Number(v);
+      return v === '' || !Number.isFinite(n) ? NaN : n;
+    };
+    const sexVal = () => form.querySelector('input[name="sex"]:checked')?.value || '';
+
+    const check = () => {
+      const errs = {};
+      if (!sexVal()) errs.sex = copy.errSex;
+      const age = num('age');
+      if (!(age >= 14 && age <= 90)) errs.age = copy.errAge;
+      const w = num('weight');
+      if (!(w >= 30 && w <= 250)) errs.weight = copy.errWeight;
+      const h = num('height');
+      if (!(h >= 120 && h <= 230)) errs.height = copy.errHeight;
+      return errs;
+    };
+
+    const setErr = (key, msg) => {
+      const el = root.querySelector(`[data-il-merr="${key}"]`);
+      if (el) {
+        el.textContent = msg;
+        el.hidden = !msg;
+      }
+      const field = root.querySelector(`[data-il-mfield="${key}"]`);
+      if (field) {
+        field.classList.toggle('is-invalid', !!msg);
+        const input = field.querySelector('input, select');
+        if (input) input.setAttribute('aria-invalid', String(!!msg));
+      }
+    };
+
+    const compute = () => {
+      const sex = sexVal();
+      const age = num('age');
+      const w = num('weight');
+      const h = num('height');
+      const act = form.elements.activity.value;
+      const goal = form.querySelector('input[name="goal"]:checked')?.value || 'maintain';
+      const bmr = 10 * w + 6.25 * h - 5 * age + (sex === 'm' ? 5 : -161);
+      const kcal = Math.round((bmr * ACT[act] * ADJ[goal]) / 10) * 10;
+      const protein = Math.round(w * PROT[goal]);
+      const fat = Math.round((kcal * 0.25) / 9);
+      const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+      return { kcal, protein, carbs, fat };
+    };
+
+    const render = (r) => {
+      Object.entries(r).forEach(([k, v]) => {
+        const el = root.querySelector(`[data-il-mv="${k}"]`);
+        if (el) el.textContent = String(v);
+      });
+      const grams = { protein: r.protein * 4, carbs: r.carbs * 4, fat: r.fat * 9 };
+      const total = grams.protein + grams.carbs + grams.fat || 1;
+      ['protein', 'carbs', 'fat'].forEach((k) => {
+        const bar = root.querySelector(`[data-il-mbar="${k}"]`);
+        if (bar) bar.style.width = `${Math.round((grams[k] / total) * 100)}%`;
+      });
+      out.hidden = false;
+      live.textContent = '';
+      window.setTimeout(() => (live.textContent = fill(copy.liveDone, { kcal: r.kcal })), 30);
+    };
+
+    form.addEventListener('input', (e) => {
+      const name = e.target.name;
+      if (name) setErr(name, '');
+      sum.hidden = true;
+    });
+    form.addEventListener('change', (e) => {
+      if (e.target.name === 'sex') setErr('sex', '');
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errs = check();
+      ['sex', 'age', 'weight', 'height'].forEach((k) => setErr(k, errs[k] || ''));
+      const first = ['sex', 'age', 'weight', 'height'].find((k) => errs[k]);
+      if (first) {
+        sum.textContent = copy.summary;
+        sum.hidden = false;
+        const f = root.querySelector(`[data-il-mfield="${first}"] input`);
+        f?.focus();
+        return;
+      }
+      sum.hidden = true;
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.textContent = copy.calculating;
+      window.setTimeout(() => {
+        render(compute());
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        btn.textContent = copy.calc;
+      }, 450);
+    });
+  })();
+</script>
+
+<style>
+  .il-mc { display: grid; gap: clamp(28px, 4vw, 48px); grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { .il-mc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+  .il-mc__form, .il-mc__out { display: grid; gap: 22px; padding: clamp(22px, 3vw, 36px); background: var(--ink-2); border: 1px solid var(--line); }
+  .il-mc__out { background: var(--chalk); color: var(--ink); border-color: var(--chalk); }
+  .il-mc__fs { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 10px; }
+  .il-mc__label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); padding: 0; }
+  .il-mc__row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .il-mc__field { display: grid; gap: 8px; min-width: 0; }
+  .il-mc__in { width: 100%; min-height: 48px; padding: 0 14px; background: var(--ink); color: var(--chalk); border: 1.5px solid var(--line-2); border-radius: 2px; font: inherit; font-size: 16px; }
+  .il-mc__in:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+  .il-mc__field.is-invalid .il-mc__in { border-color: var(--orange); }
+  .il-mc__opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .il-mc__opt { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--line-2); cursor: pointer; font-size: 14px; font-weight: 600; }
+  .il-mc__opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .il-mc__opt:has(input:checked) { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+  .il-mc__opt:has(input:focus-visible) { outline: 3px solid var(--lime); outline-offset: 2px; }
+  .il-mc__err { margin: 0; font-size: 13px; color: var(--orange); font-weight: 600; }
+  .il-mc__sum { margin: 0; padding: 12px 14px; background: var(--orange); color: var(--ink); font-weight: 700; font-size: 14px; }
+  .il-mc__btn { justify-self: start; }
+  .il-mc__btn:disabled { opacity: 0.6; cursor: progress; }
+  .il-mc__res { margin: 0; font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 1.8rem; line-height: 1.1; padding-bottom: 12px; border-bottom: 3px solid var(--ink); }
+  .il-mc__tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 0; }
+  .il-mc__tile { padding: 16px; border-bottom: 1px solid rgba(14, 14, 13, 0.14); display: grid; gap: 4px; }
+  .il-mc__tile:nth-child(odd) { border-inline-end: 1px solid rgba(14, 14, 13, 0.14); }
+  .il-mc__tile dt { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #55544e; }
+  .il-mc__tile dd { margin: 0; display: flex; align-items: baseline; gap: 6px; }
+  .il-mc__tile b { font-family: var(--fd); font-weight: var(--fdw); font-size: 2.2rem; line-height: 1; }
+  .il-mc__tile--kcal { grid-column: 1 / -1; border-inline-end: 0; }
+  .il-mc__tile--kcal b { font-size: 3.2rem; }
+  .il-mc__tile small { font-size: 13px; color: #55544e; }
+  .il-mc__bar { display: flex; height: 12px; background: rgba(14, 14, 13, 0.1); overflow: hidden; }
+  .il-mc__bar span { display: block; height: 100%; transition: width 0.5s ease; }
+  .il-mc__bar span:nth-child(1) { background: var(--ink); }
+  .il-mc__bar span:nth-child(2) { background: var(--steel); }
+  .il-mc__bar span:nth-child(3) { background: var(--orange); }
+  .il-mc__note { margin: 0; font-size: 13px; color: #55544e; line-height: 1.5; }
+  @media (prefers-reduced-motion: reduce) { .il-mc__bar span { transition: none; } }
+</style>

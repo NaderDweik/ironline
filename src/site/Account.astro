@@ -1,0 +1,82 @@
+---
+import { content } from './content';
+import Macros from './Macros.astro';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const t = content[lang];
+const A = t.account;
+---
+
+<section class="il-view il-acct" data-view="account" aria-labelledby="il-h-account" hidden>
+  <header class="il-wrap il-phead">
+    <p class="il-kicker" data-rv>{A.kicker}</p>
+    <h1 class="il-ptitle" id="il-h-account" tabindex="-1" data-rv>{A.title}</h1>
+    <p class="il-lede" data-rv>{A.intro}</p>
+  </header>
+
+  <div class="il-wrap il-acct__body">
+    <div class="il-acct__stats" data-rv>
+      <div class="il-acct__stat">
+        <span class="il-acct__k">{A.booked}</span>
+        <b class="il-acct__v" data-il-acct-booked dir="ltr">0</b>
+      </div>
+      <div class="il-acct__stat">
+        <span class="il-acct__k">{A.waitlisted}</span>
+        <b class="il-acct__v" data-il-acct-wait dir="ltr">0</b>
+      </div>
+      <div class="il-acct__stat il-acct__stat--streak">
+        <span class="il-acct__k">{A.streak}</span>
+        <b class="il-acct__v" data-il-acct-streak>{A.streakNone}</b>
+        <span class="il-acct__hint">{A.streakHint}</span>
+      </div>
+    </div>
+
+    <div class="il-acct__goal" data-rv>
+      <p class="il-acct__goaltxt" data-il-acct-goal aria-live="polite"></p>
+      <div class="il-meter" aria-hidden="true"><span data-il-acct-meter style="width:0%"></span></div>
+    </div>
+
+    <div class="il-acct__grid" data-rv>
+      <aside class="il-acct__panel" aria-labelledby="il-h-acct-list">
+        <div class="il-bk__head">
+          <h2 id="il-h-acct-list">{A.listTitle}</h2>
+          <span class="il-bk__n" data-il-acct-n dir="ltr">0</span>
+        </div>
+        <ul class="il-bk__list" data-il-acct-list></ul>
+        <p class="il-bk__empty" data-il-acct-empty>{A.empty}</p>
+        <a class="il-btn il-btn--ghost il-acct__browse" href="#/classes">{A.browse}</a>
+      </aside>
+    </div>
+
+    <div class="il-acct__tools" data-rv>
+      <p class="il-kicker">{content[lang].macros.kicker}</p>
+      <Macros lang={lang} />
+    </div>
+  </div>
+</section>
+
+<style>
+  .il-acct__body { display: grid; gap: clamp(32px, 5vw, 56px); padding-bottom: clamp(72px, 10vw, 120px); }
+  .il-acct__stats { display: grid; gap: 0; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); border-top: 3px solid var(--chalk); border-bottom: 1px solid var(--line-2); }
+  .il-acct__stat { display: grid; gap: 6px; padding: 20px 20px 22px 0; min-width: 0; }
+  .il-acct__stat + .il-acct__stat { padding-inline-start: 20px; border-inline-start: 1px solid var(--line-2); }
+  .il-acct__k { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+  .il-acct__v { font-family: var(--fd); font-weight: var(--fdw); font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1; color: var(--lime); }
+  .il:lang(ar) .il-acct__v { font-size: 1.6rem; color: var(--lime); }
+  .il-acct__hint { font-size: 12.5px; color: var(--mute); line-height: 1.4; }
+  .il-acct__goal { display: grid; gap: 12px; }
+  .il-acct__goaltxt { margin: 0; font-size: 15px; font-weight: 600; }
+  .il-acct__grid { display: grid; }
+  .il-acct__panel { padding: 24px; background: var(--chalk); color: var(--ink); }
+  .il-acct__panel :focus-visible { outline-color: var(--ink); }
+  .il-acct__panel .il-bk__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 3px solid var(--ink); }
+  .il-acct__panel .il-bk__head h2 { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 1.8rem; line-height: 1.1; }
+  .il-acct__panel .il-bk__n { display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 8px; background: var(--ink); color: var(--lime); font-family: 'Anton', Impact, sans-serif; font-size: 1.2rem; }
+  .il-acct__panel .il-bk__empty { color: #55544e; margin: 16px 0; }
+  .il-acct__browse { margin-block-start: 20px; color: var(--ink); border-color: var(--ink); }
+  .il-acct__browse:hover { background: var(--ink); color: var(--lime); border-color: var(--ink); }
+  .il-acct__tools { display: grid; gap: 24px; }
+  .il-acct__tools .il-kicker { margin: 0; }
+  @media (prefers-reduced-motion: reduce) { .il-acct__stat { transition: none; } }
+</style>

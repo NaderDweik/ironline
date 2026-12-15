@@ -1,0 +1,77 @@
+{
+  "hero": {
+    "id": "qZ-U9z4TQ6A",
+    "raw": "https://images.unsplash.com/photo-1556817411-31ae72fa3ea0",
+    "w": 6000,
+    "h": 4000,
+    "color": "#262626",
+    "blur": "LKAwek00?bM|-:RjtRWBxuRjt7of",
+    "alt": {
+      "en": "Athlete lifting a loaded barbell in the gym",
+      "ar": "رياضي يرفع بار حديد مُحمَّل في النادي"
+    },
+    "author": "Victor Freitas",
+    "authorUrl": "https://unsplash.com/@victorfreitas",
+    "link": "https://unsplash.com/photos/person-lifting-barbell-in-gym-qZ-U9z4TQ6A"
+  },
+  "coach-laith": {
+    "id": "FL890gGWvzo",
+    "raw": "https://images.unsplash.com/photo-1693214099505-aadb39c60c90",
+    "w": 4160,
+    "h": 6240,
+    "color": "#f3d973",
+    "blur": "LvJaV_S7NNxb0Pt4xsf5IURPMyR%",
+    "alt": {
+      "en": "Coach Laith Qasem in the gym",
+      "ar": "المدرب ليث قاسم في النادي"
+    },
+    "author": "Frederick Shaw",
+    "authorUrl": "https://unsplash.com/@dropfastcollective",
+    "link": "https://unsplash.com/photos/a-man-in-a-yellow-shirt-standing-in-a-gym-FL890gGWvzo"
+  },
+  "coach-dana": {
+    "id": "ikcTYuutBCI",
+    "raw": "https://images.unsplash.com/photo-1683889842937-bfd75dbc4a81",
+    "w": 3537,
+    "h": 5427,
+    "color": "#0c2626",
+    "blur": "LHByQ_s:9Gs:}tspR*sowKxG%MjF",
+    "alt": {
+      "en": "Coach Dana Mansour in the gym",
+      "ar": "المدربة دانة منصور في النادي"
+    },
+    "author": "HamZa NOUASRIA",
+    "authorUrl": "https://unsplash.com/@hamza01nsr",
+    "link": "https://unsplash.com/photos/a-woman-standing-in-front-of-a-gym-ikcTYuutBCI"
+  },
+  "coach-omar": {
+    "id": "1OXdoBG7SDU",
+    "raw": "https://images.unsplash.com/photo-1759701547121-d5e4188e3d3b",
+    "w": 3838,
+    "h": 4798,
+    "color": "#590c0c",
+    "blur": "LHG$-X}?2@}X~A^Pozs.F_s.^5E#",
+    "alt": {
+      "en": "Boxing coach Omar Khatib",
+      "ar": "مدرب الملاكمة عمر الخطيب"
+    },
+    "author": "Alef Morais",
+    "authorUrl": "https://unsplash.com/@alef_visuals",
+    "link": "https://unsplash.com/photos/a-man-wearing-a-red-and-black-shirt-1OXdoBG7SDU"
+  },
+  "coach-sara": {
+    "id": "ANyZyA3jPdw",
+    "raw": "https://images.unsplash.com/photo-1692197174597-1d85555c9b33",
+    "w": 3584,
+    "h": 5104,
+    "color": "#737373",
+    "blur": "LxKS;iELEfoz1Gw|sqoMa1oyoxjF",
+    "alt": {
+      "en": "Coach Sara Nimri",
+      "ar": "المدربة سارة نمري"
+    },
+    "author": "Mina Rad",
+    "authorUrl": "https://unsplash.com/@miinrad",
+    "link": "https://unsplash.com/photos/a-woman-in-a-pink-shirt-posing-for-a-picture-ANyZyA3jPdw"
+  }
+}

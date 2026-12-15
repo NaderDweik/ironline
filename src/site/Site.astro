@@ -1,0 +1,1954 @@
+---
+import {
+  content,
+  schedule,
+  disciplines,
+  timesOfDay,
+  classDiscipline,
+  timeOfDay,
+  planIds,
+  billings,
+  planPrices,
+  splits,
+  splitClass,
+  type CoachId,
+  type PlanId,
+} from './content';
+import Icon from './Icon.astro';
+import Portrait from './Portrait.astro';
+import Photo from '../Photo.astro';
+import { photosFor } from '../photo';
+import Logo from './Logo.astro';
+import Account from './Account.astro';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const t = content[lang];
+const isAr = lang === 'ar';
+const ph = photosFor('ironline');
+const C = t.classes;
+const P = t.plans;
+const J = t.join;
+
+const coachName = (id: CoachId) => t.coaches.list.find((c) => c.id === id)?.name ?? id;
+const nums = ['01', '02', '03', '04'];
+const q = (s: string) => (isAr ? `«${s}»` : `“${s}”`);
+const fill = (s: string, vars: Record<string, string | number>) =>
+  s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+const spotsText = (n: number, cap: number) =>
+  n === 0 ? C.full : n === 1 ? C.lastSpot : fill(C.spots, { n, cap });
+const navHref = (id: string) => (id === 'home' ? '#/' : `#/${id}`);
+const firstDay = schedule.filter((s) => s.day === 0);
+const split3 = splits['3'];
+---
+
+<div class="il" data-il data-lang={lang}>
+  <a class="il-skip" href="#il-main">{t.nav.skip}</a>
+
+  <!-- ============ HEADER ============ -->
+  <header class="il-head" data-il-head>
+    <div class="il-head__in">
+      <a class="il-logo" href="#/" lang="en" dir="ltr">
+        <Logo lang={lang} tone="light" />
+      </a>
+      <nav class="il-nav" aria-label={t.nav.primary}>
+        <ul>
+          {t.nav.items.filter((i) => i.id !== 'join').map((i) => (
+            <li>
+              <a href={navHref(i.id)} data-il-nav={i.id}>
+                {i.label}
+                {i.id === 'classes' && <span class="il-badge" data-il-badge hidden>0</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <a class="il-btn il-btn--lime il-head__cta" href="#/join">{t.nav.cta}</a>
+      <button class="il-burger" type="button" aria-expanded="false" aria-controls="il-menu" data-il-burger>
+        <span class="il-burger__lines" aria-hidden="true"><i></i><i></i></span>
+        <span class="il-sr">{t.nav.menu}</span>
+      </button>
+    </div>
+    <div class="il-menu" id="il-menu" data-il-menu hidden>
+      <nav aria-label={t.nav.primary}>
+        <ol>
+          {t.nav.items.map((i, n) => (
+            <li>
+              <a href={navHref(i.id)} data-il-nav={i.id}>
+                <span class="il-menu__n" aria-hidden="true">0{n + 1}</span>
+                <span>{i.label}</span>
+                {i.id === 'classes' && <span class="il-badge" data-il-badge hidden>0</span>}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <p class="il-menu__foot">{t.footer.hours[0].d} · <span dir="ltr">{t.footer.hours[0].t}</span></p>
+    </div>
+  </header>
+
+  <main id="il-main" class="il-main" tabindex="-1">
+    <!-- ============ HOME ============ -->
+    <section class="il-view il-home" data-view="home" aria-labelledby="il-h-home">
+      <div class="il-hero">
+        {ph.hero && (
+          <div class="il-hero__photo" aria-hidden="true">
+            <Photo p={ph.hero} lang={lang} width={1600} sizes="100vw" priority decorative />
+            <span class="il-hero__shade"></span>
+          </div>
+        )}
+        <div class="il-hero__plate">
+          <svg class="il-plate" viewBox="0 0 520 520" role="img" aria-label={t.home.plateLabel}>
+            <defs>
+              <path id="il-ring-path" d="M260,260 m-196,0 a196,196 0 1,1 392,0 a196,196 0 1,1 -392,0" />
+            </defs>
+            <circle cx="260" cy="260" r="256" fill="#151513" />
+            <circle cx="260" cy="260" r="248" fill="none" stroke="#2a2a27" stroke-width="2" />
+            <circle cx="260" cy="260" r="226" fill="none" stroke="#24241f" stroke-width="16" stroke-dasharray="2 10" />
+            <g class="il-plate__ring">
+              <text font-family="Anton, Impact, sans-serif" font-size="26" letter-spacing="7" fill="#f2f0ea" opacity="0.85">
+                <textPath href="#il-ring-path">IRONLINE STRENGTH CO · KHALDA · AMMAN · EST 2019 · LIFT · MOVE · SHOW UP ·</textPath>
+              </text>
+            </g>
+            <circle cx="260" cy="260" r="168" fill="#101010" stroke="#2a2a27" stroke-width="2" />
+            <circle cx="260" cy="260" r="140" fill="none" stroke="#1f1f1c" stroke-width="1.5" />
+            <text x="260" y="248" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="128" fill="#c8f169">20</text>
+            <text x="260" y="300" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="34" letter-spacing="10" fill="#f2f0ea">KG</text>
+            <circle cx="260" cy="372" r="30" fill="#c8f169" />
+            <circle cx="260" cy="372" r="14" fill="#0e0e0d" />
+            <path d="M120 120 l12 6 M392 128 l-10 8 M110 396 l14 -4 M404 392 l-12 -8" stroke="#3b3b36" stroke-width="3" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="il-wrap il-hero__in">
+          <p class="il-kicker" data-rv>{t.home.kicker}</p>
+          <h1 class="il-hero__title" id="il-h-home" tabindex="-1">
+            {t.home.hero.map((l, i) => (
+              <span class:list={['il-hero__l', `il-hero__l--${i}`]}><span data-hl>{l}</span></span>
+            ))}
+          </h1>
+          <span class="il-hero__bar" aria-hidden="true" data-il-bar></span>
+          <div class="il-hero__foot">
+            <p class="il-hero__sub" data-rv>{t.home.sub}</p>
+            <div class="il-hero__ctas" data-rv>
+              <a class="il-btn il-btn--lime il-btn--lg" href="#/join">{t.home.ctaPrimary}<Icon name="arrow" /></a>
+              <a class="il-btn il-btn--ghost il-btn--lg" href="#/classes">{t.home.ctaSecondary}</a>
+            </div>
+          </div>
+          <p class="il-hero__open" data-rv><span class="il-pulse" aria-hidden="true"></span>{t.home.open}</p>
+        </div>
+      </div>
+
+      <div class="il-marquee">
+        <p class="il-sr">{t.home.marqueeLabel}: {t.home.marquee.join(isAr ? '، ' : ', ')}</p>
+        <div class="il-marquee__track" aria-hidden="true">
+          {[0, 1].map(() => (
+            <div class="il-marquee__set">
+              {t.home.marquee.map((m) => (
+                <Fragment>
+                  <span>{m}</span>
+                  <svg class="il-star" viewBox="0 0 20 20"><path d="M10 0l2.4 7.6L20 10l-7.6 2.4L10 20l-2.4-7.6L0 10l7.6-2.4z" fill="currentColor" /></svg>
+                </Fragment>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="il-wrap">
+        <dl class="il-stats">
+          {t.home.stats.map((s) => (
+            <div class="il-stat" data-sr>
+              <dt>{s.l}</dt>
+              <dd><span dir="ltr">{s.n}</span>{s.u && <small>{s.u}</small>}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <section class="il-wrap il-method" aria-labelledby="il-h-method">
+        <div class="il-method__head" data-sr>
+          <p class="il-kicker">{t.home.methodKicker}</p>
+          <h2 class="il-h2" id="il-h-method">{t.home.methodTitle}</h2>
+        </div>
+        <ol class="il-method__list">
+          {t.home.method.map((m, i) => (
+            <li data-sr>
+              <span class="il-method__n" aria-hidden="true">{nums[i]}</span>
+              <div>
+                <h3>{m.t}</h3>
+                <p>{m.b}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="il-wrap il-crew" aria-labelledby="il-h-crew">
+        <div class="il-sechead" data-sr>
+          <div>
+            <p class="il-kicker">{t.home.coachesKicker}</p>
+            <h2 class="il-h2" id="il-h-crew">{t.home.coachesTitle}</h2>
+          </div>
+          <a class="il-link" href="#/coaches">{t.home.coachesLink}<Icon name="arrow" /></a>
+        </div>
+        <ul class="il-crew__grid">
+          {t.coaches.list.map((c, i) => (
+            <li data-sr>
+              <a class="il-crew__card" href="#/coaches">
+                <span class="il-crew__art">
+                  <Portrait id={c.id as CoachId} uid={`il-ph-${c.id}`} label={fill(t.coaches.portrait, { name: c.name })} num={nums[i]} />
+                </span>
+                <span class="il-crew__name">{c.name}</span>
+                <span class="il-crew__role">{c.role}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="il-wrap" aria-labelledby="il-h-member">
+        <div class="il-member" data-sr>
+          <div class="il-member__text">
+            <p class="il-kicker">{t.home.planKicker}</p>
+            <h2 class="il-h2" id="il-h-member">{t.home.planTitle}</h2>
+            <p class="il-lede">{t.home.planBody}</p>
+            <a class="il-btn il-btn--ghost" href="#/plans">{t.home.planLink}<Icon name="arrow" /></a>
+          </div>
+          <p class="il-member__price">
+            <span class="il-member__from">{t.home.planFrom}</span>
+            <span class="il-member__num" dir="ltr">{planPrices.unlimited.yearly}</span>
+            <span class="il-member__unit">{t.home.planUnit}</span>
+          </p>
+        </div>
+      </section>
+
+      <section class="il-cta" aria-labelledby="il-h-cta">
+        <div class="il-wrap il-cta__in" data-sr>
+          <h2 class="il-cta__title" id="il-h-cta">{t.home.ctaTitle}</h2>
+          <div class="il-cta__side">
+            <p>{t.home.ctaBody}</p>
+            <a class="il-btn il-btn--ink il-btn--lg" href="#/join">{t.home.ctaButton}<Icon name="arrow" /></a>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ CLASSES ============ -->
+    <section class="il-view" data-view="classes" aria-labelledby="il-h-classes" hidden>
+      <header class="il-wrap il-phead">
+        <p class="il-kicker" data-rv>{C.kicker}</p>
+        <h1 class="il-ptitle" id="il-h-classes" tabindex="-1" data-rv>{C.title}</h1>
+        <p class="il-lede" data-rv>{C.intro}</p>
+      </header>
+
+      <div class="il-wrap il-tt">
+        <div class="il-tt__controls" data-rv>
+          <div class="il-days" role="group" aria-label={C.dayLabel}>
+            {t.days.short.slice(0, 6).map((d, i) => (
+              <button type="button" class="il-day" data-il-day={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+                <span class="il-day__n">{d}</span>
+                <span class="il-day__d" data-il-date></span>
+                <span class="il-day__t" data-il-today hidden>{C.today}</span>
+              </button>
+            ))}
+          </div>
+          <p class="il-tt__note" data-il-friday hidden>{C.fridayNote}</p>
+
+          <div class="il-filters">
+            <div class="il-fgroup" role="group" aria-labelledby="il-f-disc">
+              <span class="il-flabel" id="il-f-disc">{C.filterDiscipline}</span>
+              <div class="il-chips">
+                <button type="button" class="il-chip" data-il-disc="all" aria-pressed="true">{C.all}</button>
+                {disciplines.map((d) => (
+                  <button type="button" class="il-chip" data-il-disc={d} aria-pressed="false">
+                    <Icon name={d} size={16} />{C.disciplines[d]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div class="il-fgroup" role="group" aria-labelledby="il-f-tod">
+              <span class="il-flabel" id="il-f-tod">{C.filterTime}</span>
+              <div class="il-chips">
+                <button type="button" class="il-chip" data-il-tod="all" aria-pressed="true">{C.anyTime}</button>
+                {timesOfDay.map((d) => (
+                  <button type="button" class="il-chip" data-il-tod={d} aria-pressed="false">{C.times[d]}</button>
+                ))}
+              </div>
+            </div>
+            <div class="il-fgroup" role="group" aria-labelledby="il-f-coach">
+              <span class="il-flabel" id="il-f-coach">{C.filterCoach}</span>
+              <div class="il-chips">
+                <button type="button" class="il-chip" data-il-coach="all" aria-pressed="true">{C.anyCoach}</button>
+                {t.coaches.list.map((c) => (
+                  <button type="button" class="il-chip" data-il-coach={c.id} aria-pressed="false">{c.name}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="il-tt__grid">
+          <div class="il-tt__list">
+            <p class="il-tt__count" data-il-count>{fill(C.count, { n: firstDay.length })}</p>
+            <div class="il-cards" data-il-cards>
+              {schedule.map((s) => {
+                const disc = classDiscipline[s.cls];
+                return (
+                  <article
+                    class="il-card"
+                    data-il-slot={s.id}
+                    data-disc={disc}
+                    data-tod={timeOfDay(s.time)}
+                    hidden={s.day !== 0}
+                  >
+                    <div class="il-card__time">
+                      <span class="il-card__clock" dir="ltr">{s.time}</span>
+                      <span class="il-card__dur">{s.dur} {C.min}</span>
+                    </div>
+                    <div class="il-card__main">
+                      <p class="il-card__disc"><Icon name={disc} size={15} />{C.disciplines[disc]}</p>
+                      <h3 class="il-card__name">{C.names[s.cls]}</h3>
+                      <p class="il-card__meta">
+                        {C.with} <strong>{coachName(s.coach)}</strong>
+                        <span class="il-card__lvl" data-lvl={s.level}>{C.levels[s.level]}</span>
+                      </p>
+                    </div>
+                    <div class="il-card__cap">
+                      <span class="il-card__state" data-il-state hidden></span>
+                      <div class="il-meter" aria-hidden="true">
+                        <span data-il-meter style={`width:${Math.round(((s.cap - s.spots) / s.cap) * 100)}%`}></span>
+                      </div>
+                      <p class="il-card__spots" data-il-spots>{spotsText(s.spots, s.cap)}</p>
+                    </div>
+                    <button type="button" class="il-btn il-card__btn" data-il-act>
+                      {s.spots === 0 ? C.waitlist : C.book}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+            <div class="il-tt__empty" data-il-empty hidden>
+              <p>{C.none}</p>
+              <button type="button" class="il-btn il-btn--ghost" data-il-clear>{C.clear}</button>
+            </div>
+          </div>
+
+          <aside class="il-bk" aria-labelledby="il-h-bk">
+            <div class="il-bk__head">
+              <h2 id="il-h-bk">{C.myBookings}</h2>
+              <span class="il-bk__n" data-il-bk-n>0</span>
+            </div>
+            <ul class="il-bk__list" data-il-bk-list></ul>
+            <p class="il-bk__empty" data-il-bk-empty>{C.empty}</p>
+            <p class="il-bk__saved"><Icon name="check" size={14} />{C.saved}</p>
+            <a class="il-link il-bk__dash" href="#/account">{C.dashLink}<Icon name="arrow" /></a>
+          </aside>
+        </div>
+      </div>
+      <p class="il-sr" aria-live="polite" data-il-live></p>
+    </section>
+
+    <Account lang={lang} />
+
+    <!-- ============ PLANS ============ -->
+    <section class="il-view" data-view="plans" aria-labelledby="il-h-plans" hidden>
+      <header class="il-wrap il-phead il-phead--center">
+        <p class="il-kicker" data-rv>{P.kicker}</p>
+        <h1 class="il-ptitle" id="il-h-plans" tabindex="-1" data-rv>{P.title}</h1>
+        <p class="il-lede" data-rv>{P.intro}</p>
+        <div class="il-toggle" role="group" aria-label={P.billingLabel} data-rv>
+          <span class="il-toggle__thumb" data-il-thumb aria-hidden="true"></span>
+          {billings.map((b) => (
+            <button type="button" class="il-toggle__btn" data-il-bill={b} aria-pressed={b === 'monthly' ? 'true' : 'false'}>
+              {P.billing[b]}
+              {P.save[b] && <span class="il-toggle__save">{P.save[b]}</span>}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div class="il-wrap">
+        <div class="il-plans">
+          {P.list.map((p) => {
+            const id = p.id as PlanId;
+            return (
+              <article class:list={['il-plan', id === 'unlimited' && 'il-plan--hot']} data-il-plan={id} data-rv>
+                {id === 'unlimited' && <p class="il-plan__flag">{P.popular}</p>}
+                <h2 class="il-plan__name">{p.name}</h2>
+                <p class="il-plan__tag">{p.tag}</p>
+                <p class="il-plan__price">
+                  <span class="il-plan__num" data-il-price dir="ltr">{planPrices[id].monthly}</span>
+                  <span class="il-plan__cur">{P.currency}<br />{P.perMonth}</span>
+                </p>
+                <p class="il-plan__billed" data-il-billed>{P.billed.monthly}</p>
+                <p class="il-plan__save" data-il-save hidden></p>
+                <p class="il-plan__desc">{p.desc}</p>
+                <ul class="il-plan__feats">
+                  {p.features.map((f) => <li><Icon name="check" size={18} /><span>{f}</span></li>)}
+                </ul>
+                <button type="button" class:list={['il-btn', id === 'unlimited' ? 'il-btn--ink' : 'il-btn--ghost']} data-il-choose={id}>
+                  {fill(P.choose, { plan: p.name })}<Icon name="arrow" />
+                </button>
+              </article>
+            );
+          })}
+        </div>
+
+        <section class="il-compare" aria-labelledby="il-h-compare">
+          <h2 class="il-h2" id="il-h-compare" data-sr>{P.compareTitle}</h2>
+          <div class="il-tablewrap" role="region" aria-labelledby="il-h-compare" tabindex="0" data-sr>
+            <table class="il-table">
+              <thead>
+                <tr>
+                  <th scope="col">{P.compareFeature}</th>
+                  {P.list.map((p, i) => <th scope="col" class:list={[i === 1 && 'is-hot']}>{p.name}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {P.compare.map((r) => (
+                  <tr>
+                    <th scope="row">{r.label}</th>
+                    {r.values.map((v, i) => (
+                      <td class:list={[i === 1 && 'is-hot']}>
+                        {v === 'y' ? (
+                          <span class="il-yes"><Icon name="check" size={18} /><span class="il-sr">{P.yes}</span></span>
+                        ) : v === 'n' ? (
+                          <span class="il-no"><Icon name="minus" size={18} /><span class="il-sr">{P.no}</span></span>
+                        ) : (
+                          v
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="il-faq" aria-labelledby="il-h-faq">
+          <h2 class="il-h2" id="il-h-faq" data-sr>{P.faqTitle}</h2>
+          <div class="il-faq__list">
+            {P.faq.map((f) => (
+              <details class="il-faq__item" data-sr>
+                <summary>{f.q}<span class="il-faq__x" aria-hidden="true"></span></summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============ COACHES ============ -->
+    <section class="il-view" data-view="coaches" aria-labelledby="il-h-coaches" hidden>
+      <header class="il-wrap il-phead">
+        <p class="il-kicker" data-rv>{t.coaches.kicker}</p>
+        <h1 class="il-ptitle" id="il-h-coaches" tabindex="-1" data-rv>{t.coaches.title}</h1>
+        <p class="il-lede" data-rv>{t.coaches.intro}</p>
+      </header>
+      <div class="il-wrap il-coaches">
+        {t.coaches.list.map((c, i) => (
+          <article class:list={['il-coach', i % 2 === 1 && 'il-coach--alt']} aria-labelledby={`il-h-coach-${c.id}`} data-rv>
+            <div class="il-coach__art">
+              <Portrait id={c.id as CoachId} uid={`il-pc-${c.id}`} label={fill(t.coaches.portrait, { name: c.name })} num={nums[i]} />
+            </div>
+            <div class="il-coach__info">
+              <p class="il-coach__num" dir="ltr">{nums[i]} / 04</p>
+              <h2 class="il-coach__name" id={`il-h-coach-${c.id}`}>{c.name}</h2>
+              <p class="il-coach__role">{c.role}</p>
+              <blockquote class="il-coach__q"><p>{q(c.quote)}</p></blockquote>
+              <p class="il-coach__bio">{c.bio}</p>
+              <dl class="il-coach__facts">
+                <div><dt>{t.coaches.yearsLabel}</dt><dd>{c.years}</dd></div>
+                <div><dt>{t.coaches.certLabel}</dt><dd>{c.cert}</dd></div>
+              </dl>
+              <ul class="il-coach__tags" aria-label={t.coaches.specialtiesLabel}>
+                {c.specialties.map((s) => <li>{s}</li>)}
+              </ul>
+              <a class="il-link" href={`#/classes?d=${c.disc}`}>{t.coaches.seeClasses}<Icon name="arrow" /></a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <!-- ============ JOIN ============ -->
+    <section class="il-view" data-view="join" aria-labelledby="il-h-join" hidden>
+      <div class="il-wrap il-join">
+        <div class="il-join__intro">
+          <p class="il-kicker" data-rv>{J.kicker}</p>
+          <h1 class="il-ptitle" id="il-h-join" tabindex="-1" data-rv>{J.title}</h1>
+          <p class="il-lede" data-rv>{J.intro}</p>
+          <ol class="il-steps" data-rv>
+            {J.steps.map((s, i) => (
+              <li>
+                <span class="il-steps__n" aria-hidden="true">{i + 1}</span>
+                <div><h2>{s.t}</h2><p>{s.b}</p></div>
+              </li>
+            ))}
+          </ol>
+
+          <div class="il-ticket" role="group" aria-label={J.ticket.aria} data-rv>
+            <div class="il-ticket__main">
+              <div class="il-ticket__top">
+                <span class="il-ticket__label">{J.ticket.label}</span>
+                <span class="il-ticket__no">{J.ticket.no} <b dir="ltr" data-il-t-no>IL-0000</b></span>
+              </div>
+              <p class="il-ticket__name" data-il-t-name>{J.ticket.empty}</p>
+              <dl class="il-ticket__rows">
+                <div><dt>{J.ticket.goal}</dt><dd data-il-t-goal>{J.ticket.empty}</dd></div>
+                <div><dt>{J.ticket.time}</dt><dd data-il-t-time>{J.ticket.empty}</dd></div>
+              </dl>
+              <div class="il-ticket__bottom">
+                <span class="il-ticket__code" aria-hidden="true"></span>
+                <span class="il-ticket__valid">{J.ticket.valid}</span>
+              </div>
+            </div>
+            <div class="il-ticket__stub" aria-hidden="true">
+              <span lang="en">IRONLINE</span>
+              <small>{J.ticket.admit}</small>
+            </div>
+          </div>
+        </div>
+
+        <form class="il-form" novalidate data-il-form data-rv>
+          <h2 class="il-form__title">{J.formTitle}</h2>
+          <div class="il-field">
+            <label for="il-name">{J.nameLabel}</label>
+            <input id="il-name" name="name" type="text" autocomplete="name" placeholder={J.namePh} aria-describedby="il-name-err" required />
+            <p class="il-err" id="il-name-err" data-il-err="name" hidden></p>
+          </div>
+          <div class="il-field">
+            <label for="il-phone">{J.phoneLabel}</label>
+            <input id="il-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder={J.phonePh} aria-describedby="il-phone-hint il-phone-err" required />
+            <p class="il-hint" id="il-phone-hint">{J.phoneHint}</p>
+            <p class="il-err" id="il-phone-err" data-il-err="phone" hidden></p>
+          </div>
+          <fieldset class="il-field il-field--set" aria-describedby="il-goal-err">
+            <legend>{J.goalLabel}</legend>
+            <div class="il-opts il-opts--2">
+              {J.goals.map((g) => (
+                <label class="il-opt">
+                  <input type="radio" name="goal" value={g.id} />
+                  <span class="il-opt__box">
+                    <span class="il-opt__t">{g.t}</span>
+                    <span class="il-opt__d">{g.d}</span>
+                    <span class="il-opt__tick" aria-hidden="true"><Icon name="check" size={14} /></span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p class="il-err" id="il-goal-err" data-il-err="goal" hidden></p>
+          </fieldset>
+          <fieldset class="il-field il-field--set" aria-describedby="il-time-err">
+            <legend>{J.timeLabel}</legend>
+            <div class="il-opts il-opts--3">
+              {J.times.map((g) => (
+                <label class="il-opt">
+                  <input type="radio" name="time" value={g.id} />
+                  <span class="il-opt__box">
+                    <span class="il-opt__t">{g.t}</span>
+                    <span class="il-opt__d" dir="ltr">{g.d}</span>
+                    <span class="il-opt__tick" aria-hidden="true"><Icon name="check" size={14} /></span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p class="il-err" id="il-time-err" data-il-err="time" hidden></p>
+          </fieldset>
+          <p class="il-form__sum" data-il-sum role="alert" hidden></p>
+          <button type="submit" class="il-btn il-btn--lime il-btn--lg il-btn--block">{J.submit}<Icon name="arrow" /></button>
+          <p class="il-form__note">{J.privacy}</p>
+        </form>
+      </div>
+
+      <section class="il-wrap il-split" aria-labelledby="il-h-split">
+        <div class="il-split__head" data-sr>
+          <div>
+            <p class="il-kicker">{J.splitKicker}</p>
+            <h2 class="il-h2" id="il-h-split">{J.splitTitle}</h2>
+            <p class="il-lede">{J.splitIntro}</p>
+          </div>
+          <div class="il-split__pick" role="group" aria-labelledby="il-h-split">
+            {(['2', '3', '4', '5'] as const).map((n) => (
+              <button type="button" class="il-split__n" data-il-split={n} aria-pressed={n === '3' ? 'true' : 'false'}>
+                <span>{n}</span><small>{J.splitDays}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+        <ol class="il-week" data-sr>
+          {t.days.short.map((d, i) => {
+            const k = split3[i];
+            const cls = splitClass[k];
+            return (
+              <li class:list={['il-week__d', k === 'R' && 'is-rest']} data-il-wd={i}>
+                <span class="il-week__day">{d}</span>
+                <span class="il-week__s" data-il-ws>{J.splitLabels[k]}</span>
+                <span class="il-week__c" data-il-wc>{cls ? `${J.splitTry}: ${C.names[cls]}` : J.splitRest}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <p class="il-split__note" data-il-split-note aria-live="polite">{J.splitNotes['3']}</p>
+      </section>
+    </section>
+    <!-- ============ NOT FOUND ============ -->
+    <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
+      <header class="il-wrap il-phead">
+        <p class="il-kicker" data-rv>{t.missing.kicker}</p>
+        <h1 class="il-ptitle" id="il-h-missing" tabindex="-1" data-rv>{t.missing.title}</h1>
+        <p class="il-lede" data-rv>{t.missing.body}</p>
+        <div class="il-missing__actions" data-rv>
+          <a class="il-btn il-btn--lime" href="#/">{t.missing.home}</a>
+          <a class="il-btn il-btn--ghost" href="#/classes">{t.missing.browse}</a>
+        </div>
+      </header>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="il-foot">
+    <div class="il-wrap">
+      <div class="il-foot__grid">
+        <div class="il-foot__brand">
+          <a class="il-logo" href="#/" lang="en" dir="ltr">
+            <Logo lang={lang} tone="light" />
+          </a>
+          <p>{t.footer.tagline}</p>
+        </div>
+        <div>
+          <h2 class="il-foot__h">{t.footer.hoursTitle}</h2>
+          <dl class="il-foot__hours">
+            {t.footer.hours.map((h) => (
+              <div><dt>{h.d}</dt><dd>{h.t}</dd></div>
+            ))}
+          </dl>
+        </div>
+        <div>
+          <h2 class="il-foot__h">{t.footer.visitTitle}</h2>
+          <address class="il-foot__addr">
+            <span><Icon name="pin" size={16} />{t.footer.address[0]}<br />{t.footer.address[1]}</span>
+            <span><Icon name="phone" size={16} /><span dir="ltr">{t.footer.phone}</span></span>
+          </address>
+        </div>
+        <div>
+          <h2 class="il-foot__h">{t.footer.socialTitle}</h2>
+          <ul class="il-foot__links">
+            {t.footer.socials.map((s) => <li><a href="#" data-il-noop>{s}</a></li>)}
+          </ul>
+        </div>
+        <div>
+          <h2 class="il-foot__h">{t.footer.navTitle}</h2>
+          <ul class="il-foot__links">
+            {t.nav.items.map((i) => <li><a href={navHref(i.id)}>{i.label}</a></li>)}
+          </ul>
+        </div>
+      </div>
+      <p class="il-foot__mark" aria-hidden="true" lang="en" dir="ltr">IRON<span></span>LINE</p>
+      <div class="il-foot__bar">
+        <p>{t.footer.rights}</p>
+        <button type="button" class="il-foot__top" data-il-top>{t.footer.top}<Icon name="arrow" size={16} /></button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+  import { gsap } from 'gsap';
+  import {
+    content,
+    schedule,
+    classDiscipline,
+    timeOfDay,
+    planPrices,
+    billingMonths,
+    splits,
+    splitClass,
+    disciplines,
+    type Billing,
+    type ClassSlot,
+    type CoachId,
+    type Discipline,
+    type PlanId,
+    type TimeOfDay,
+  } from './content';
+
+  const root = document.querySelector<HTMLElement>('[data-il]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const lang = (root.dataset.lang === 'ar' ? 'ar' : 'en') as 'en' | 'ar';
+    const t = content[lang];
+    const C = t.classes;
+    const P = t.plans;
+    const J = t.join;
+    const A = t.account;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const $ = <T extends Element = HTMLElement>(sel: string, el: ParentNode = root) => el.querySelector<T>(sel);
+    const $$ = <T extends Element = HTMLElement>(sel: string, el: ParentNode = root) => Array.from(el.querySelectorAll<T>(sel));
+    const fill = (s: string, vars: Record<string, string | number>) =>
+      s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const notice = (title: string, body: string, preview?: string) => {
+      const fn = (window as unknown as { nbDemoNotice?: (a: string, b: string, c?: string) => void }).nbDemoNotice;
+      if (fn) fn(title, body, preview);
+      else window.alert(`${title}\n\n${body}${preview ? `\n\n${preview}` : ''}`);
+    };
+    const coachName = (id: string) => t.coaches.list.find((c) => c.id === id)?.name ?? id;
+    root.classList.add('is-js');
+    if (!reduce) root.classList.add('is-motion');
+
+    /* ---------- header + mobile menu ---------- */
+    const head = $('[data-il-head]');
+    const burger = $<HTMLButtonElement>('[data-il-burger]');
+    const menu = $('[data-il-menu]');
+    const setMenu = (open: boolean) => {
+      if (!burger || !menu) return;
+      burger.setAttribute('aria-expanded', String(open));
+      menu.hidden = !open;
+      root.classList.toggle('is-menu', open);
+    };
+    burger?.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && burger?.getAttribute('aria-expanded') === 'true') {
+        setMenu(false);
+        burger.focus();
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 900) setMenu(false);
+      moveThumb();
+    });
+    const onScroll = () => head?.classList.toggle('is-scrolled', window.scrollY > 8);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    $$<HTMLAnchorElement>('a[data-il-noop]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+    $('[data-il-top]')?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }));
+
+    /* ---------- scroll reveal ---------- */
+    const io =
+      'IntersectionObserver' in window
+        ? new IntersectionObserver(
+            (entries) => {
+              entries.forEach((en) => {
+                if (en.isIntersecting) {
+                  en.target.classList.add('is-in');
+                  io?.unobserve(en.target);
+                }
+              });
+            },
+            { rootMargin: '0px 0px -8% 0px' }
+          )
+        : null;
+    $$('[data-sr]').forEach((el) => (io ? io.observe(el) : el.classList.add('is-in')));
+
+    /* ---------- router ---------- */
+    const views = $$('[data-view]');
+    const routes = views.map((v) => v.dataset.view as string);
+    let current = '';
+    const parse = () => {
+      const h = location.hash;
+      if (h === '' || h === '#' || h === '#/') return { view: 'home', params: new URLSearchParams() };
+      if (!h.startsWith('#/')) return null;
+      const [path, qs] = h.slice(2).split('?');
+      return { view: routes.includes(path) ? path : 'missing', params: new URLSearchParams(qs || '') };
+    };
+    const enter = (view: HTMLElement, first: boolean) => {
+      if (reduce) return;
+      if (view.dataset.view === 'home') {
+        gsap.fromTo(
+          $$('[data-hl]', view),
+          { yPercent: 110 },
+          { yPercent: 0, duration: 0.9, ease: 'power4.out', stagger: 0.09, delay: first ? 0.1 : 0, clearProps: 'transform' }
+        );
+        gsap.fromTo($('[data-il-bar]', view), { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: 'power3.inOut', delay: 0.35, clearProps: 'transform' });
+      }
+      gsap.fromTo(
+        $$('[data-rv]', view),
+        { y: 26, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out', stagger: 0.06, delay: 0.05, clearProps: 'transform,opacity' }
+      );
+    };
+    const route = (first: boolean) => {
+      const r = parse();
+      if (!r) return;
+      setMenu(false);
+      const changed = r.view !== current;
+      current = r.view;
+      views.forEach((v) => (v.hidden = v.dataset.view !== r.view));
+      $$('[data-il-nav]').forEach((a) => {
+        if (a.dataset.ilNav === r.view) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      if (r.view === 'classes') {
+        const d = r.params.get('d');
+        if (d && (disciplines as string[]).includes(d)) {
+          disc = d as Discipline;
+          tod = 'all';
+          syncChips();
+          renderCards(false);
+        }
+      }
+      if (r.view === 'classes') {
+        requestAnimationFrame(() => {
+          const b = dayBtns.find((x) => x.getAttribute('aria-pressed') === 'true');
+          const wrap = b?.parentElement;
+          if (b && wrap && wrap.scrollWidth > wrap.clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'center' });
+        });
+      }
+      if (r.view === 'plans') requestAnimationFrame(moveThumb);
+      if (!first) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      const view = views.find((v) => v.dataset.view === r.view);
+      if (view && (changed || first)) {
+        enter(view, first);
+        if (!first) view.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+      }
+    };
+
+    /* ---------- timetable ---------- */
+    const KEY = 'ironline-bookings-v1';
+    type State = { booked: string[]; wait: string[] };
+    const slotById = new Map<string, ClassSlot>(schedule.map((s) => [s.id, s]));
+    const load = (): State => {
+      try {
+        const raw = window.localStorage.getItem(KEY);
+        if (raw) {
+          const p = JSON.parse(raw) as Partial<State>;
+          const ok = (a: unknown): string[] =>
+            Array.isArray(a) ? a.filter((x): x is string => typeof x === 'string' && slotById.has(x)) : [];
+          return { booked: ok(p.booked), wait: ok(p.wait) };
+        }
+      } catch {
+        /* storage unavailable */
+      }
+      return { booked: [], wait: [] };
+    };
+    const save = () => {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(st));
+      } catch {
+        /* ignore */
+      }
+    };
+    let st = load();
+
+    // today in Amman (Sat = 0 … Fri = 6)
+    const weekKeys = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    let today = { idx: 0, y: 2026, m: 1, d: 1 };
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Amman',
+        weekday: 'short',
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+      }).formatToParts(new Date());
+      const get = (k: string) => parts.find((p) => p.type === k)?.value ?? '';
+      today = { idx: Math.max(0, weekKeys.indexOf(get('weekday'))), y: +get('year'), m: +get('month'), d: +get('day') };
+    } catch {
+      const n = new Date();
+      today = { idx: (n.getDay() + 1) % 7, y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
+    }
+    const dateFmt = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const dateLabel = (dayIdx: number) => {
+      const offset = (dayIdx - today.idx + 7) % 7;
+      return dateFmt.format(new Date(Date.UTC(today.y, today.m - 1, today.d + offset)));
+    };
+
+    let day = today.idx < 6 ? today.idx : 0;
+    let disc: Discipline | 'all' = 'all';
+    let tod: TimeOfDay | 'all' = 'all';
+    let coach: CoachId | 'all' = 'all';
+    const coachBtns = $$<HTMLButtonElement>('[data-il-coach]');
+
+    const dayBtns = $$<HTMLButtonElement>('[data-il-day]');
+    const discBtns = $$<HTMLButtonElement>('[data-il-disc]');
+    const todBtns = $$<HTMLButtonElement>('[data-il-tod]');
+    const cards = $$<HTMLElement>('[data-il-slot]');
+    const countEl = $('[data-il-count]');
+    const emptyEl = $('[data-il-empty]');
+    const live = $('[data-il-live]');
+    const say = (msg: string) => {
+      if (!live) return;
+      live.textContent = '';
+      window.setTimeout(() => (live.textContent = msg), 30);
+    };
+
+    dayBtns.forEach((b) => {
+      const i = Number(b.dataset.ilDay);
+      const dEl = $('[data-il-date]', b);
+      if (dEl) dEl.textContent = dateLabel(i);
+      if (i === today.idx) {
+        b.classList.add('is-today');
+        const tEl = $('[data-il-today]', b);
+        if (tEl) tEl.hidden = false;
+      }
+    });
+    const fri = $('[data-il-friday]');
+    if (fri) fri.hidden = today.idx !== 6;
+
+    const syncChips = () => {
+      dayBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.ilDay) === day)));
+      discBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ilDisc === disc)));
+      todBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ilTod === tod)));
+      coachBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ilCoach === coach)));
+    };
+    const spotsLeft = (s: ClassSlot) => Math.max(0, s.spots - (st.booked.includes(s.id) ? 1 : 0));
+
+    const updateCard = (card: HTMLElement, s: ClassSlot) => {
+      const booked = st.booked.includes(s.id);
+      const waiting = st.wait.includes(s.id);
+      const left = spotsLeft(s);
+      const full = left === 0 && !booked;
+      card.classList.toggle('is-booked', booked);
+      card.classList.toggle('is-wait', waiting);
+      card.classList.toggle('is-full', left === 0);
+      const meter = $('[data-il-meter]', card);
+      if (meter) meter.style.width = `${Math.round(((s.cap - left) / s.cap) * 100)}%`;
+      const spots = $('[data-il-spots]', card);
+      if (spots) spots.textContent = left === 0 ? C.full : left === 1 ? C.lastSpot : fill(C.spots, { n: left, cap: s.cap });
+      const state = $('[data-il-state]', card);
+      if (state) {
+        state.hidden = !booked && !waiting;
+        state.textContent = booked ? C.booked : waiting ? C.onWait : '';
+      }
+      const btn = $<HTMLButtonElement>('[data-il-act]', card);
+      if (btn) {
+        const label = booked ? C.cancel : waiting ? C.leaveWait : full ? C.waitlist : C.book;
+        btn.textContent = label;
+        btn.setAttribute('aria-label', `${label} — ${C.names[s.cls]}, ${t.days.long[s.day]} ${s.time}`);
+        btn.className = `il-btn il-card__btn ${booked || waiting ? 'il-btn--ghost' : full ? 'il-btn--warn' : 'il-btn--lime'}`;
+      }
+    };
+
+    const renderCards = (animate: boolean) => {
+      let n = 0;
+      const shown: HTMLElement[] = [];
+      cards.forEach((card) => {
+        const s = slotById.get(card.dataset.ilSlot || '');
+        if (!s) return;
+        const ok =
+          s.day === day &&
+          (disc === 'all' || classDiscipline[s.cls] === disc) &&
+          (coach === 'all' || s.coach === coach) &&
+          (tod === 'all' || timeOfDay(s.time) === tod);
+        card.hidden = !ok;
+        if (ok) {
+          n++;
+          shown.push(card);
+        }
+        updateCard(card, s);
+      });
+      if (countEl) countEl.textContent = n === 1 ? C.countOne : fill(C.count, { n });
+      if (emptyEl) emptyEl.hidden = n > 0;
+      if (animate && !reduce && shown.length) {
+        gsap.fromTo(shown, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power2.out', stagger: 0.04, clearProps: 'transform,opacity' });
+      }
+    };
+
+    const bkList = $('[data-il-bk-list]');
+    const bkEmpty = $('[data-il-bk-empty]');
+    const bkN = $('[data-il-bk-n]');
+    const acctList = $('[data-il-acct-list]');
+    const acctEmpty = $('[data-il-acct-empty]');
+    const acctN = $('[data-il-acct-n]');
+    const renderBookings = () => {
+      const items = [
+        ...st.booked.map((id) => ({ id, wait: false })),
+        ...st.wait.map((id) => ({ id, wait: true })),
+      ]
+        .map((x) => ({ ...x, s: slotById.get(x.id) as ClassSlot }))
+        .filter((x) => x.s)
+        .sort((a, b) => a.s.day - b.s.day || a.s.time.localeCompare(b.s.time));
+      const nodes = () =>
+        items.map(({ id, wait, s }) => {
+          const li = document.createElement('li');
+          li.className = `il-bk__item${wait ? ' is-wait' : ''}`;
+          const when = document.createElement('div');
+          when.className = 'il-bk__when';
+          const dEl = document.createElement('span');
+          dEl.textContent = t.days.short[s.day];
+          const tEl = document.createElement('b');
+          tEl.dir = 'ltr';
+          tEl.textContent = s.time;
+          when.append(dEl, tEl);
+          const what = document.createElement('div');
+          what.className = 'il-bk__what';
+          const nm = document.createElement('strong');
+          nm.textContent = C.names[s.cls];
+          const meta = document.createElement('span');
+          meta.textContent = `${C.with} ${coachName(s.coach)} · ${dateLabel(s.day)}`;
+          what.append(nm, meta);
+          if (wait) {
+            const tag = document.createElement('em');
+            tag.textContent = C.waitTag;
+            what.append(tag);
+          }
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'il-bk__rm';
+          rm.dataset.ilRm = id;
+          rm.textContent = C.remove;
+          rm.setAttribute('aria-label', `${C.remove} — ${C.names[s.cls]}, ${t.days.long[s.day]} ${s.time}`);
+          li.append(when, what, rm);
+          return li;
+          });
+      [bkList, acctList].forEach((list) => list?.replaceChildren(...nodes()));
+      if (bkEmpty) bkEmpty.hidden = items.length > 0;
+      if (bkN) bkN.textContent = String(items.length);
+      if (acctEmpty) acctEmpty.hidden = items.length > 0;
+      if (acctN) acctN.textContent = String(items.length);
+      const bookedDays = new Set(
+        st.booked.map((id) => slotById.get(id)?.day).filter((d): d is number => d !== undefined)
+      );
+      let streak = 0;
+      while (bookedDays.has(streak) && streak < 7) streak++;
+      const GOAL = 3;
+      const setTxt = (sel: string, txt: string) => {
+        const el = $(sel);
+        if (el) el.textContent = txt;
+      };
+      setTxt('[data-il-acct-booked]', String(st.booked.length));
+      setTxt('[data-il-acct-wait]', String(st.wait.length));
+      setTxt('[data-il-acct-streak]', streak ? fill(A.streakN, { n: streak }) : A.streakNone);
+      setTxt('[data-il-acct-goal]', bookedDays.size >= GOAL ? A.goalMet : fill(A.goal, { n: bookedDays.size, goal: GOAL }));
+      const meter = $('[data-il-acct-meter]');
+      if (meter) meter.style.width = `${Math.round((Math.min(bookedDays.size, GOAL) / GOAL) * 100)}%`;
+      $$('[data-il-badge]').forEach((b) => {
+        b.textContent = String(items.length);
+        b.hidden = items.length === 0;
+      });
+    };
+
+    const preview = (s: ClassSlot, wait: boolean) =>
+      [
+        wait ? C.previewWait : C.previewBooked,
+        '',
+        `${C.names[s.cls]} · ${C.disciplines[classDiscipline[s.cls]]}`,
+        `${t.days.long[s.day]} ${dateLabel(s.day)} · ${s.time} (${s.dur} ${C.min})`,
+        `${C.coachLabel}: ${coachName(s.coach)}`,
+        `${C.levelLabel}: ${C.levels[s.level]}`,
+        '',
+        wait ? C.waitNote : C.arrive,
+      ].join('\n');
+
+    const act = (id: string) => {
+      const s = slotById.get(id);
+      if (!s) return;
+      if (st.booked.includes(id)) {
+        st.booked = st.booked.filter((x) => x !== id);
+        say(C.cancelled);
+      } else if (st.wait.includes(id)) {
+        st.wait = st.wait.filter((x) => x !== id);
+        say(C.left);
+      } else if (spotsLeft(s) > 0) {
+        st.booked = [...st.booked, id];
+        notice(C.bookTitle, C.bookBody, preview(s, false));
+      } else {
+        st.wait = [...st.wait, id];
+        notice(C.waitTitle, C.waitBody, preview(s, true));
+      }
+      save();
+      renderCards(false);
+      renderBookings();
+    };
+
+    $('[data-il-cards]')?.addEventListener('click', (e) => {
+      const btn = (e.target as Element).closest('[data-il-act]');
+      const card = btn?.closest<HTMLElement>('[data-il-slot]');
+      if (card?.dataset.ilSlot) act(card.dataset.ilSlot);
+    });
+    acctList?.addEventListener('click', (e) => {
+      const btn = (e.target as Element).closest<HTMLElement>('[data-il-rm]');
+      if (btn?.dataset.ilRm) act(btn.dataset.ilRm);
+    });
+    bkList?.addEventListener('click', (e) => {
+      const btn = (e.target as Element).closest<HTMLElement>('[data-il-rm]');
+      if (btn?.dataset.ilRm) act(btn.dataset.ilRm);
+    });
+    dayBtns.forEach((b) =>
+      b.addEventListener('click', () => {
+        day = Number(b.dataset.ilDay);
+        syncChips();
+        renderCards(true);
+      })
+    );
+    discBtns.forEach((b) =>
+      b.addEventListener('click', () => {
+        disc = (b.dataset.ilDisc || 'all') as Discipline | 'all';
+        syncChips();
+        renderCards(true);
+      })
+    );
+    todBtns.forEach((b) =>
+      b.addEventListener('click', () => {
+        tod = (b.dataset.ilTod || 'all') as TimeOfDay | 'all';
+        syncChips();
+        renderCards(true);
+      })
+    );
+    coachBtns.forEach((b) =>
+      b.addEventListener('click', () => {
+        coach = (b.dataset.ilCoach || 'all') as CoachId | 'all';
+        syncChips();
+        renderCards(true);
+      })
+    );
+    $('[data-il-clear]')?.addEventListener('click', () => {
+      disc = 'all';
+      tod = 'all';
+      coach = 'all';
+      syncChips();
+      renderCards(true);
+    });
+
+    syncChips();
+    renderCards(false);
+    renderBookings();
+
+    /* ---------- plans ---------- */
+    let bill: Billing = 'monthly';
+    const billBtns = $$<HTMLButtonElement>('[data-il-bill]');
+    const thumb = $('[data-il-thumb]');
+    function moveThumb() {
+      const btn = billBtns.find((b) => b.dataset.ilBill === bill);
+      if (!thumb || !btn || !btn.offsetWidth) return;
+      thumb.style.width = `${btn.offsetWidth}px`;
+      thumb.style.transform = `translateX(${btn.offsetLeft}px)`;
+    }
+    const setBill = (b: Billing) => {
+      bill = b;
+      const months = billingMonths[b];
+      billBtns.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.ilBill === b)));
+      moveThumb();
+      $$('[data-il-plan]').forEach((card) => {
+        const id = card.dataset.ilPlan as PlanId;
+        const to = planPrices[id][b];
+        const priceEl = $('[data-il-price]', card);
+        if (priceEl) {
+          const from = parseInt(priceEl.textContent || '', 10) || to;
+          if (reduce || from === to) priceEl.textContent = String(to);
+          else {
+            const o = { v: from };
+            gsap.to(o, { v: to, duration: 0.6, ease: 'power2.out', onUpdate: () => (priceEl.textContent = String(Math.round(o.v))) });
+            gsap.fromTo(priceEl, { y: from > to ? -10 : 10, opacity: 0.4 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power2.out', clearProps: 'transform,opacity' });
+          }
+        }
+        const billed = $('[data-il-billed]', card);
+        if (billed) billed.textContent = fill(P.billed[b], { total: to * months });
+        const saveEl = $('[data-il-save]', card);
+        if (saveEl) {
+          const saved = (planPrices[id].monthly - to) * months;
+          saveEl.hidden = saved <= 0;
+          saveEl.textContent = fill(P.youSave, { save: saved });
+        }
+      });
+    };
+    billBtns.forEach((b) => b.addEventListener('click', () => setBill(b.dataset.ilBill as Billing)));
+    $$<HTMLButtonElement>('[data-il-choose]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = b.dataset.ilChoose as PlanId;
+        const plan = P.list.find((p) => p.id === id);
+        const price = planPrices[id][bill];
+        notice(
+          P.noticeTitle,
+          P.noticeBody,
+          [
+            P.previewTitle,
+            '',
+            `${P.previewPlan}: ${plan?.name ?? id}`,
+            `${P.previewBilling}: ${P.billing[bill]}`,
+            `${P.previewPrice}: ${price} ${P.currency} ${P.perMonth}`,
+            `${P.previewTotal}: ${price * billingMonths[bill]} ${P.currency}`,
+          ].join('\n')
+        );
+      })
+    );
+
+    /* ---------- join form + live ticket ---------- */
+    const form = $<HTMLFormElement>('[data-il-form]');
+    if (form) {
+      const nameIn = $<HTMLInputElement>('#il-name', form);
+      const phoneIn = $<HTMLInputElement>('#il-phone', form);
+      const tName = $('[data-il-t-name]');
+      const tGoal = $('[data-il-t-goal]');
+      const tTime = $('[data-il-t-time]');
+      const tNo = $('[data-il-t-no]');
+      const sum = $('[data-il-sum]', form);
+      const radio = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value || '';
+      const normPhone = (v: string) =>
+        v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\s\-().]/g, '');
+      const phoneOk = (v: string) => /^(?:\+962|00962|962|0)?7[789]\d{7}$/.test(normPhone(v));
+      const ticketNo = () => {
+        const seed = `${nameIn?.value.trim() ?? ''}|${normPhone(phoneIn?.value ?? '')}`;
+        let h = 7;
+        for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+        return `IL-${(h % 9000) + 1000}`;
+      };
+      const goalTxt = () => J.goals.find((g) => g.id === radio('goal'))?.t ?? '';
+      const timeTxt = () => {
+        const x = J.times.find((g) => g.id === radio('time'));
+        return x ? `${x.t} · ${x.d}` : '';
+      };
+      const syncTicket = () => {
+        if (tName) tName.textContent = nameIn?.value.trim() || J.ticket.empty;
+        if (tGoal) tGoal.textContent = goalTxt() || J.ticket.empty;
+        if (tTime) tTime.textContent = timeTxt() || J.ticket.empty;
+        if (tNo) tNo.textContent = ticketNo();
+      };
+      const setErr = (key: string, msg: string) => {
+        const el = $(`[data-il-err="${key}"]`, form);
+        if (el) {
+          el.textContent = msg;
+          el.hidden = !msg;
+        }
+        const input = key === 'name' ? nameIn : key === 'phone' ? phoneIn : null;
+        if (input) input.setAttribute('aria-invalid', String(!!msg));
+        const set = el?.closest('fieldset');
+        if (set) set.classList.toggle('is-invalid', !!msg);
+      };
+      form.addEventListener('input', (e) => {
+        const target = e.target as HTMLInputElement;
+        if (target.name) setErr(target.name, '');
+        if (sum) sum.hidden = true;
+        syncTicket();
+      });
+      form.addEventListener('change', syncTicket);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errs: [string, string, HTMLElement | null][] = [];
+        if ((nameIn?.value.trim().length ?? 0) < 2) errs.push(['name', J.errors.name, nameIn]);
+        if (!phoneOk(phoneIn?.value ?? '')) errs.push(['phone', J.errors.phone, phoneIn]);
+        if (!radio('goal')) errs.push(['goal', J.errors.goal, form.querySelector<HTMLElement>('input[name="goal"]')]);
+        if (!radio('time')) errs.push(['time', J.errors.time, form.querySelector<HTMLElement>('input[name="time"]')]);
+        ['name', 'phone', 'goal', 'time'].forEach((k) => setErr(k, errs.find((x) => x[0] === k)?.[1] ?? ''));
+        if (errs.length) {
+          if (sum) {
+            sum.textContent = J.errors.summary;
+            sum.hidden = false;
+          }
+          errs[0][2]?.focus();
+          return;
+        }
+        syncTicket();
+        const ticketEl = $('.il-ticket');
+        if (ticketEl && !reduce) gsap.fromTo(ticketEl, { rotate: -2, scale: 0.97 }, { rotate: 0, scale: 1, duration: 0.6, ease: 'back.out(2)', clearProps: 'transform' });
+        notice(
+          J.noticeTitle,
+          J.noticeBody,
+          [
+            J.previewTitle,
+            `${J.ticket.no} ${ticketNo()}`,
+            '',
+            `${J.ticket.name}: ${nameIn?.value.trim()}`,
+            `${J.phoneLabel}: ${phoneIn?.value.trim()}`,
+            `${J.ticket.goal}: ${goalTxt()}`,
+            `${J.ticket.time}: ${timeTxt()}`,
+            '',
+            J.ticket.valid,
+            J.previewBring,
+          ].join('\n')
+        );
+      });
+      syncTicket();
+    }
+
+    /* ---------- training split helper ---------- */
+    const splitBtns = $$<HTMLButtonElement>('[data-il-split]');
+    const splitNote = $('[data-il-split-note]');
+    const weekDays = $$<HTMLElement>('[data-il-wd]');
+    const setSplit = (n: '2' | '3' | '4' | '5') => {
+      splitBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ilSplit === n)));
+      weekDays.forEach((li) => {
+        const i = Number(li.dataset.ilWd);
+        const k = splits[n][i];
+        const cls = splitClass[k];
+        li.classList.toggle('is-rest', k === 'R');
+        const s = $('[data-il-ws]', li);
+        const c = $('[data-il-wc]', li);
+        if (s) s.textContent = J.splitLabels[k];
+        if (c) c.textContent = cls ? `${J.splitTry}: ${C.names[cls]}` : J.splitRest;
+      });
+      if (splitNote) splitNote.textContent = J.splitNotes[n];
+      if (!reduce) gsap.fromTo(weekDays, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.04, ease: 'power2.out', clearProps: 'transform,opacity' });
+    };
+    splitBtns.forEach((b) => b.addEventListener('click', () => setSplit(b.dataset.ilSplit as '2' | '3' | '4' | '5')));
+
+    /* ---------- boot ---------- */
+    window.addEventListener('hashchange', () => route(false));
+    route(true);
+  }
+</script>
+
+<style is:global>
+/* zero-specificity resets (global so Astro scoping cannot raise their weight) */
+  :where(.il h1, .il h2, .il h3, .il p, .il ul, .il ol, .il dl, .il dd, .il figure, .il blockquote) { margin: 0; }
+  :where(.il ul, .il ol) { padding: 0; list-style: none; }
+  :where(.il a) { color: inherit; text-decoration: none; }
+  :where(.il button) { font: inherit; color: inherit; cursor: pointer; }
+  :where(.il img, .il svg) { display: block; }
+</style>
+<style is:global>
+  /* ===== IRONLINE — every selector is prefixed with .il / il- so it can't leak into other demos ===== */
+  body:has(.il) { margin: 0; background: #0e0e0d; }
+
+  .il {
+    --ink: #0e0e0d;
+    --ink-2: #161614;
+    --ink-3: #1f1f1c;
+    --line: rgba(242, 240, 234, 0.14);
+    --line-2: rgba(242, 240, 234, 0.26);
+    --chalk: #f2f0ea;
+    --mute: #a4a39b;
+    --lime: #c8f169;
+    --lime-2: #b3df4c;
+    --orange: #ff5a1f;
+    --steel: #8b9096;
+    --gutter: clamp(16px, 4.5vw, 56px);
+    --head-h: 68px;
+    --fd: 'Anton', 'Alexandria', Impact, 'Arial Narrow', sans-serif;
+    --fdw: 400;
+    --fb: 'Inter Tight', 'Readex Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --dx: 1;
+    --tt: uppercase;
+    --lh-d: 0.9;
+    position: relative;
+    min-height: 100vh;
+    background: var(--ink);
+    color: var(--chalk);
+    font-family: var(--fb);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: clip;
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .il:lang(ar) {
+    --fd: 'Alexandria', 'Readex Pro', system-ui, sans-serif;
+    --fdw: 800;
+    --fb: 'Readex Pro', 'Alexandria', system-ui, sans-serif;
+    --tt: none;
+    --lh-d: 1.18;
+    line-height: 1.75;
+  }
+  [dir='rtl'] .il { --dx: -1; }
+  /* letter-spacing breaks Arabic joining — never apply it to Arabic text */
+  .il :lang(ar) { letter-spacing: 0 !important; }
+
+  .il *, .il *::before, .il *::after { box-sizing: border-box; }
+  .il [hidden] { display: none !important; }
+  .il :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+  .il [tabindex='-1']:focus { outline: none; }
+
+  .il-sr {
+    position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .il-skip {
+    position: absolute; z-index: 100; inset-inline-start: 12px; top: -60px;
+    padding: 12px 18px; background: var(--lime); color: var(--ink); font-weight: 700;
+  }
+  .il-skip:focus { top: 12px; }
+
+  .il-wrap { width: min(1320px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+  .il-ico { flex: none; }
+  .il-flip { transform: scaleX(var(--dx)); transition: transform 0.25s ease; }
+
+  /* ---------- type ---------- */
+  .il-kicker {
+    display: inline-flex; align-items: center; gap: 12px;
+    font-size: 12.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--lime);
+  }
+  .il-kicker::before { content: ''; width: 28px; height: 3px; background: currentColor; transform: skewX(-20deg); }
+  .il:lang(ar) .il-kicker { font-size: 14px; }
+  .il-h2 {
+    font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt);
+    font-size: clamp(2.2rem, 5vw, 4.2rem); line-height: var(--lh-d); letter-spacing: 0.005em;
+    margin-top: 14px; text-wrap: balance;
+  }
+  .il:lang(ar) .il-h2 { font-size: clamp(1.8rem, 4vw, 3.3rem); }
+  .il-ptitle {
+    font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt);
+    font-size: clamp(3rem, 9vw, 7.6rem); line-height: var(--lh-d); margin-top: 16px; max-width: 15ch;
+    text-wrap: balance;
+  }
+  .il:lang(ar) .il-ptitle { font-size: clamp(2.3rem, 6.5vw, 5.4rem); }
+  .il-lede { margin-top: 20px; max-width: 58ch; color: var(--mute); font-size: clamp(1.02rem, 1.4vw, 1.18rem); }
+
+  /* ---------- buttons & links ---------- */
+  .il-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 48px; padding: 0 22px; border: 2px solid transparent; border-radius: 2px;
+    font-family: var(--fb); font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    line-height: 1.1; text-align: center; cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+  .il:lang(ar) .il-btn { font-size: 15px; font-weight: 600; }
+  .il-btn:hover .il-flip, .il-link:hover .il-flip { transform: scaleX(var(--dx)) translateX(4px); }
+  .il-btn:active { transform: translateY(1px); }
+  .il-btn--lg { min-height: 58px; padding: 0 28px; font-size: 15px; }
+  .il-btn--block { width: 100%; }
+  .il-btn--lime { background: var(--lime); color: var(--ink); }
+  .il-btn--lime:hover { background: var(--chalk); }
+  .il-btn--lime:focus-visible { outline-color: var(--chalk); }
+  .il-btn--ghost { border-color: var(--line-2); color: var(--chalk); background: transparent; }
+  .il-btn--ghost:hover { border-color: var(--lime); color: var(--lime); }
+  .il-btn--ink { background: var(--ink); color: var(--chalk); }
+  .il-btn--ink:hover { background: #2a2a26; }
+  .il-btn--warn { background: transparent; border-color: var(--orange); color: var(--orange); }
+  .il-btn--warn:hover { background: var(--orange); color: var(--ink); }
+  .il-link {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 44px;
+    font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lime);
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(100% - 6px) / 100% 2px;
+  }
+  [dir='rtl'] .il-link { background-position: 100% calc(100% - 6px); }
+  .il-link:hover { color: var(--chalk); }
+
+  /* ---------- header ---------- */
+  .il-head { position: sticky; top: 0; z-index: 50; background: rgba(14, 14, 13, 0.96); border-bottom: 1px solid transparent; transition: border-color 0.3s ease; }
+  .il-head.is-scrolled { border-bottom-color: var(--line); }
+  .il-head__in {
+    width: min(1320px, 100% - 2 * var(--gutter)); margin-inline: auto; height: var(--head-h);
+    display: flex; align-items: center; gap: 24px;
+  }
+  .il-logo { display: inline-flex; align-items: center; font-family: 'Anton', Impact, sans-serif; font-size: 27px; letter-spacing: 0.04em; line-height: 1; min-height: 44px; }
+  .il-nav { margin-inline-start: auto; }
+  .il-nav ul { display: flex; gap: 4px; }
+  .il-nav a {
+    position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+    font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute);
+    transition: color 0.2s ease;
+  }
+  .il:lang(ar) .il-nav a { font-size: 15.5px; font-weight: 500; }
+  .il-nav a::after {
+    content: ''; position: absolute; inset-inline: 14px; bottom: 6px; height: 3px; background: var(--lime);
+    transform: scaleX(0); transform-origin: left; transition: transform 0.3s ease;
+  }
+  [dir='rtl'] .il-nav a::after { transform-origin: right; }
+  .il-nav a:hover { color: var(--chalk); }
+  .il-nav a[aria-current='page'] { color: var(--chalk); }
+  .il-nav a[aria-current='page']::after, .il-nav a:hover::after { transform: scaleX(1); }
+  .il-badge {
+    display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px;
+    background: var(--lime); color: var(--ink); font-size: 11.5px; font-weight: 700; letter-spacing: 0; line-height: 1;
+  }
+  .il-head__cta { min-height: 44px; padding: 0 18px; font-size: 13px; }
+  .il-burger {
+    display: none; margin-inline-start: auto; width: 48px; height: 48px; border: 1px solid var(--line-2); border-radius: 2px; background: transparent;
+    align-items: center; justify-content: center;
+  }
+  .il-burger__lines { display: grid; gap: 6px; width: 22px; }
+  .il-burger__lines i { display: block; height: 2px; background: var(--chalk); transition: transform 0.3s ease; }
+  .il-burger__lines i:last-child { width: 14px; justify-self: end; }
+  .il.is-menu .il-burger__lines i:first-child { transform: translateY(4px) rotate(45deg); }
+  .il.is-menu .il-burger__lines i:last-child { width: 22px; transform: translateY(-4px) rotate(-45deg); }
+  .il-menu {
+    position: fixed; z-index: 49; inset: var(--head-h) 0 0 0; overflow-y: auto;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
+    padding: 28px var(--gutter) 96px; background: var(--ink); border-top: 1px solid var(--line);
+    animation: il-drop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .il-menu ol { display: grid; }
+  .il-menu a {
+    display: flex; align-items: center; gap: 16px; min-height: 64px; border-bottom: 1px solid var(--line);
+    font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: clamp(2rem, 9vw, 3rem); line-height: 1.1;
+  }
+  .il-menu a[aria-current='page'] { color: var(--lime); }
+  .il-menu__n { font-family: var(--fb); font-size: 12px; font-weight: 600; color: var(--mute); letter-spacing: 0.1em; }
+  .il-menu__foot { color: var(--mute); font-size: 14px; }
+  @keyframes il-drop { from { opacity: 0; transform: translateY(-10px); } }
+
+  @media (max-width: 899px) {
+    .il-nav, .il-head__cta { display: none; }
+    .il-burger { display: inline-flex; }
+  }
+  @media (min-width: 900px) { .il-menu { display: none !important; } }
+
+  /* ---------- reveal ---------- */
+  .il.is-motion [data-sr] { opacity: 0; transform: translateY(28px); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .il.is-motion [data-sr].is-in { opacity: 1; transform: none; }
+
+  /* ---------- HOME / hero ---------- */
+  .il-hero { position: relative; overflow: clip; padding-block: clamp(40px, 7vw, 104px) clamp(48px, 6vw, 88px); border-bottom: 1px solid var(--line); }
+  .il-hero__in { position: relative; z-index: 1; }
+  /* Full-bleed photo behind the hero copy: dark gradient keeps the text readable. */
+  .il-hero__photo { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #0e0e0d; }
+  .il-hero__photo .dp { object-position: 60% 40%; }
+  .il-hero__shade {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(to right, rgba(14, 14, 13, 0.92) 0%, rgba(14, 14, 13, 0.7) 45%, rgba(14, 14, 13, 0.25) 100%),
+      linear-gradient(to top, #0e0e0d 0%, rgba(14, 14, 13, 0.35) 50%, rgba(14, 14, 13, 0.1) 100%);
+  }
+  .il:lang(ar) .il-hero__shade {
+    background:
+      linear-gradient(to left, rgba(14, 14, 13, 0.92) 0%, rgba(14, 14, 13, 0.7) 45%, rgba(14, 14, 13, 0.25) 100%),
+      linear-gradient(to top, #0e0e0d 0%, rgba(14, 14, 13, 0.35) 50%, rgba(14, 14, 13, 0.1) 100%);
+  }
+  .il-hero__plate {
+    position: absolute; z-index: 0; top: 50%; inset-inline-end: -14vw; width: min(66vw, 800px); aspect-ratio: 1;
+    transform: translateY(-50%); pointer-events: none;
+  }
+  .il-plate { width: 100%; height: 100%; }
+  .il-plate__ring { transform-box: view-box; transform-origin: 260px 260px; animation: il-spin 70s linear infinite; }
+  @keyframes il-spin { to { transform: rotate(360deg); } }
+  .il-hero__title {
+    margin-top: clamp(18px, 3vw, 32px);
+    font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt);
+    font-size: clamp(4rem, 14.5vw, 13.5rem); line-height: 0.86; letter-spacing: -0.005em;
+  }
+  .il:lang(ar) .il-hero__title { font-size: clamp(3.1rem, 11vw, 9.6rem); line-height: 1.12; font-weight: 900; }
+  .il-hero__l { display: block; overflow: hidden; padding-block: 0.02em; }
+  .il:lang(ar) .il-hero__l { padding-block: 0.06em 0.1em; }
+  .il-hero__l > span { display: inline-block; }
+  .il-hero__l--1 > span { color: transparent; -webkit-text-stroke: 2px var(--chalk); }
+  .il:lang(ar) .il-hero__l--1 > span { color: #c9ccd0; -webkit-text-stroke: 0; }
+  .il-hero__l--2 > span { color: var(--lime); }
+  .il-hero__bar {
+    display: block; height: clamp(8px, 1.1vw, 14px); margin-block: clamp(24px, 4vw, 44px);
+    margin-inline-start: calc(-1 * var(--gutter) - 40px); width: min(78%, 980px); background: var(--lime);
+    transform-origin: left center;
+  }
+  [dir='rtl'] .il-hero__bar { transform-origin: right center; }
+  .il-hero__foot { display: grid; gap: 28px; max-width: 640px; }
+  .il-hero__sub { color: #cfcdc6; font-size: clamp(1.05rem, 1.5vw, 1.25rem); }
+  .il-hero__ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+  .il-hero__open { display: inline-flex; align-items: center; gap: 10px; margin-top: 32px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+  .il-pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 0 rgba(200, 241, 105, 0.6); animation: il-pulse 2s ease-out infinite; }
+  @keyframes il-pulse { 70% { box-shadow: 0 0 0 10px rgba(200, 241, 105, 0); } 100% { box-shadow: 0 0 0 0 rgba(200, 241, 105, 0); } }
+
+  @media (max-width: 760px) {
+    .il-hero__plate { top: 10px; transform: none; width: 300px; inset-inline-end: -120px; opacity: 0.55; }
+    .il-hero__ctas .il-btn { width: 100%; }
+  }
+
+  /* marquee */
+  .il-marquee { overflow: hidden; background: var(--lime); color: var(--ink); border-block: 1px solid var(--ink); }
+  .il-marquee__track { display: flex; width: max-content; animation: il-marq 38s linear infinite; }
+  [dir='rtl'] .il-marquee__track { animation-name: il-marq-rtl; }
+  .il-marquee:hover .il-marquee__track { animation-play-state: paused; }
+  .il-marquee__set { display: flex; align-items: center; gap: 28px; padding-inline-end: 28px; padding-block: 14px; }
+  .il-marquee__set span { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: clamp(1.6rem, 3.4vw, 2.6rem); line-height: 1.1; white-space: nowrap; }
+  .il-star { width: 18px; height: 18px; flex: none; }
+  @keyframes il-marq { to { transform: translateX(-50%); } }
+  @keyframes il-marq-rtl { to { transform: translateX(50%); } }
+
+  /* stats */
+  .il-stats { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+  .il-stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 8px; padding: clamp(28px, 4vw, 52px) clamp(14px, 2vw, 28px); border-inline-start: 1px solid var(--line); }
+  .il-stat:first-child { border-inline-start: 0; padding-inline-start: 0; }
+  .il-stat dd { font-family: 'Anton', Impact, sans-serif; font-size: clamp(3rem, 6.4vw, 5.6rem); line-height: 0.95; color: var(--lime); display: flex; align-items: baseline; gap: 6px; }
+  .il-stat dd small { font-family: var(--fb); font-size: 15px; font-weight: 600; color: var(--chalk); }
+  .il-stat dt { color: var(--mute); font-size: 14.5px; max-width: 22ch; }
+  @media (max-width: 820px) {
+    .il-stats { grid-template-columns: repeat(2, 1fr); }
+    .il-stat:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
+    .il-stat:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  }
+
+  /* method */
+  .il-method { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(32px, 6vw, 96px); padding-block: clamp(72px, 10vw, 140px); }
+  .il-method__head { align-self: start; position: sticky; top: calc(var(--head-h) + 32px); }
+  .il-method__list li { display: grid; grid-template-columns: auto 1fr; gap: clamp(18px, 3vw, 40px); padding-block: 30px; border-top: 1px solid var(--line); }
+  .il-method__list li:last-child { border-bottom: 1px solid var(--line); }
+  .il-method__n { font-family: 'Anton', Impact, sans-serif; font-size: clamp(2.6rem, 5vw, 4rem); line-height: 0.9; color: transparent; -webkit-text-stroke: 1.5px var(--lime); }
+  .il-method__list h3 { font-size: clamp(1.25rem, 2vw, 1.6rem); font-weight: 700; line-height: 1.25; }
+  .il-method__list p { margin-top: 8px; color: var(--mute); max-width: 48ch; }
+  @media (max-width: 820px) {
+    .il-method { grid-template-columns: 1fr; }
+    .il-method__head { position: static; }
+  }
+
+  /* section head */
+  .il-sechead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: clamp(28px, 4vw, 48px); }
+
+  /* coach preview */
+  .il-crew { padding-bottom: clamp(72px, 10vw, 140px); }
+  .il-crew__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(12px, 2vw, 24px); }
+  .il-crew__card { display: grid; gap: 4px; }
+  .il-crew__art { display: block; aspect-ratio: 4 / 5; overflow: hidden; margin-bottom: 14px; background: var(--ink-2); }
+  .il-crew__art .il-portrait, .il-coach__art .il-portrait { width: 100%; height: 100%; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .il-crew__card:hover .il-portrait { transform: scale(1.05); }
+  .il-crew__name { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: clamp(1.3rem, 2.2vw, 1.9rem); line-height: 1.1; }
+  .il-crew__role { color: var(--mute); font-size: 14px; }
+  .il-crew__card:hover .il-crew__name { color: var(--lime); }
+  @media (max-width: 1023px) { .il-crew__grid { grid-template-columns: repeat(2, 1fr); } }
+
+  /* membership teaser */
+  .il-member {
+    display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 32px;
+    padding: clamp(28px, 5vw, 72px); background: var(--ink-2); border: 1px solid var(--line); position: relative; overflow: hidden;
+  }
+  .il-member::before { content: ''; position: absolute; inset-inline-end: 0; top: 0; width: 38%; height: 100%; background: repeating-linear-gradient(-45deg, transparent 0 14px, rgba(242, 240, 234, 0.04) 14px 15px); }
+  .il-member__text .il-btn { margin-top: 28px; }
+  .il-member__price { position: relative; display: grid; justify-items: center; text-align: center; }
+  .il-member__from { font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); }
+  .il-member__num { font-family: 'Anton', Impact, sans-serif; font-size: clamp(7rem, 17vw, 15rem); line-height: 0.9; color: var(--lime); }
+  .il-member__unit { font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+  @media (max-width: 820px) { .il-member { grid-template-columns: 1fr; } .il-member__price { justify-items: start; text-align: start; } }
+
+  /* CTA band */
+  .il-cta { margin-top: clamp(72px, 10vw, 140px); background: var(--lime); color: var(--ink); position: relative; overflow: hidden; }
+  .il-cta::after { content: ''; position: absolute; inset-inline-end: -40px; top: 0; bottom: 0; width: 220px; background: repeating-linear-gradient(90deg, var(--ink) 0 10px, transparent 10px 26px); opacity: 0.09; transform: skewX(-18deg); }
+  .il-cta__in { position: relative; z-index: 1; display: grid; grid-template-columns: 1.4fr 1fr; align-items: end; gap: 32px; padding-block: clamp(56px, 8vw, 112px); }
+  .il-cta__title { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: clamp(3rem, 8vw, 7.4rem); line-height: var(--lh-d); text-wrap: balance; }
+  .il:lang(ar) .il-cta__title { font-size: clamp(2.4rem, 6vw, 5.2rem); }
+  .il-cta__side { display: grid; gap: 22px; font-size: 1.1rem; font-weight: 500; }
+  .il-cta :focus-visible { outline-color: var(--ink); }
+  @media (max-width: 820px) { .il-cta__in { grid-template-columns: 1fr; } .il-cta__side .il-btn { width: 100%; } }
+
+  /* ---------- page header ---------- */
+  .il-phead { padding-block: clamp(48px, 8vw, 112px) clamp(28px, 4vw, 48px); }
+  .il-phead--center { display: grid; justify-items: center; text-align: center; }
+  .il-phead--center .il-lede { margin-inline: auto; }
+
+  /* ---------- CLASSES ---------- */
+  .il-tt { padding-bottom: clamp(72px, 10vw, 120px); }
+  .il-tt__controls { display: grid; gap: 22px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+  .il-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(84px, 1fr); gap: 8px; overflow-x: auto; scrollbar-width: none; padding-block: 4px; }
+  .il-days::-webkit-scrollbar { display: none; }
+  .il-day {
+    position: relative; display: grid; justify-items: start; gap: 2px; min-height: 72px; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 2px; background: var(--ink-2); text-align: start;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .il-day:hover { border-color: var(--line-2); }
+  .il-day__n { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 1.35rem; line-height: 1.1; }
+  .il:lang(ar) .il-day__n { font-size: 1rem; }
+  .il-day__d { font-size: 12.5px; color: var(--mute); }
+  .il-day__t { position: absolute; top: 8px; inset-inline-end: 8px; padding: 2px 7px; border-radius: 99px; background: var(--orange); color: var(--ink); font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .il-day.is-today { border-color: var(--orange); }
+  .il-day[aria-pressed='true'] { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+  .il-day[aria-pressed='true'] .il-day__d { color: rgba(14, 14, 13, 0.7); }
+  .il-day[aria-pressed='true']:focus-visible { outline-color: var(--chalk); }
+  .il-tt__note { padding: 12px 16px; border-inline-start: 3px solid var(--orange); background: rgba(255, 90, 31, 0.08); font-size: 14.5px; }
+  .il-filters { display: flex; flex-wrap: wrap; gap: 18px 40px; }
+  .il-fgroup { display: grid; gap: 10px; }
+  .il-flabel { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); }
+  .il-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .il-chip {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+    border: 1px solid var(--line-2); border-radius: 99px; background: transparent; font-size: 14px; font-weight: 600;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .il-chip:hover { border-color: var(--chalk); }
+  .il-chip[aria-pressed='true'] { background: var(--chalk); border-color: var(--chalk); color: var(--ink); }
+
+  .il-tt__grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: clamp(24px, 3vw, 40px); padding-top: 28px; align-items: start; }
+  .il-tt__count { font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); margin-bottom: 14px; }
+  .il-cards { display: grid; gap: 10px; }
+  .il-card {
+    --dc: var(--lime);
+    position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr) 200px 176px; align-items: center; gap: 20px;
+    padding: 20px 22px; background: var(--ink-2); border: 1px solid var(--line); border-inline-start: 4px solid var(--dc);
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .il-card:hover { background: var(--ink-3); }
+  .il-card[data-disc='hiit'] { --dc: var(--orange); }
+  .il-card[data-disc='spin'] { --dc: var(--steel); }
+  .il-card[data-disc='boxing'] { --dc: var(--chalk); }
+  .il-card[data-disc='mobility'] { --dc: #7f9a45; }
+  .il-card.is-booked { border-color: var(--lime); border-inline-start-color: var(--lime); background: rgba(200, 241, 105, 0.06); }
+  .il-card__time { display: grid; gap: 2px; }
+  .il-card__clock { font-family: 'Anton', Impact, sans-serif; font-size: 2rem; line-height: 1; }
+  .il-card__dur { font-size: 13px; color: var(--mute); }
+  .il-card__disc { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dc); }
+  .il-card[data-disc='mobility'] .il-card__disc { color: var(--lime-2); }
+  .il-card__name { margin-top: 4px; font-size: clamp(1.15rem, 1.6vw, 1.35rem); font-weight: 700; line-height: 1.25; }
+  .il-card__meta { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; color: var(--mute); }
+  .il-card__meta strong { color: var(--chalk); font-weight: 600; }
+  .il-card__lvl { padding: 1px 9px; border: 1px solid var(--line-2); border-radius: 99px; font-size: 12px; }
+  .il-card__lvl[data-lvl='advanced'] { border-color: var(--orange); color: var(--orange); }
+  .il-card__lvl[data-lvl='beginner'] { border-color: var(--lime); color: var(--lime); }
+  .il-card__cap { display: grid; gap: 8px; }
+  .il-card__state { justify-self: start; padding: 2px 10px; border-radius: 99px; background: var(--lime); color: var(--ink); font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .il-card.is-wait .il-card__state { background: var(--orange); }
+  .il-meter { height: 6px; background: var(--line); overflow: hidden; }
+  .il-meter span { display: block; height: 100%; background: var(--lime); transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .il-card.is-full .il-meter span { background: var(--orange); }
+  .il-card__spots { font-size: 13px; color: var(--mute); }
+  .il-card.is-full .il-card__spots { color: var(--orange); }
+  .il-card__btn { width: 100%; min-height: 46px; padding: 0 14px; font-size: 13px; }
+  .il-tt__empty { display: grid; justify-items: start; gap: 16px; padding: 40px 24px; border: 1px dashed var(--line-2); color: var(--mute); }
+
+  .il-bk { position: sticky; top: calc(var(--head-h) + 20px); padding: 24px; background: var(--chalk); color: var(--ink); }
+  .il-bk :focus-visible { outline-color: var(--ink); }
+  .il-bk__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 3px solid var(--ink); }
+  .il-bk__head h2 { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 1.8rem; line-height: 1.1; }
+  .il:lang(ar) .il-bk__head h2 { font-size: 1.4rem; }
+  .il-bk__n { display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 8px; background: var(--ink); color: var(--lime); font-family: 'Anton', Impact, sans-serif; font-size: 1.2rem; }
+  .il-bk__list { display: grid; }
+  .il-bk__item { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-block: 14px; border-bottom: 1px solid rgba(14, 14, 13, 0.14); animation: il-pop 0.4s ease; }
+  @keyframes il-pop { from { opacity: 0; transform: translateY(6px); } }
+  .il-bk__when { display: grid; line-height: 1.15; }
+  .il-bk__when span { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #55544e; }
+  .il-bk__when b { font-family: 'Anton', Impact, sans-serif; font-weight: 400; font-size: 1.35rem; }
+  .il-bk__what { display: grid; gap: 2px; min-width: 0; }
+  .il-bk__what strong { font-size: 15px; line-height: 1.3; }
+  .il-bk__what span { font-size: 12.5px; color: #55544e; }
+  .il-bk__what em { justify-self: start; margin-top: 4px; padding: 1px 8px; background: var(--orange); font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .il-bk .il-bk__dash { margin-block-start: 16px; color: var(--ink); }
+  .il-bk .il-bk__dash:hover { color: var(--ink); }
+  .il-missing__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block-start: 8px; }
+  .il-bk__rm { min-height: 44px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 2px; background: transparent; font-size: 12.5px; font-weight: 700; }
+  .il-bk__rm:hover { background: var(--ink); color: var(--chalk); }
+  .il-bk__empty { padding-block: 22px; color: #55544e; font-size: 14.5px; }
+  .il-bk__saved { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; color: #6d6c65; }
+
+  @media (max-width: 1023px) {
+    .il-tt__grid { grid-template-columns: 1fr; }
+    .il-bk { position: static; order: -1; }
+  }
+  @media (max-width: 720px) {
+    .il-card { grid-template-columns: 76px minmax(0, 1fr); grid-template-areas: 'time main' 'cap cap' 'btn btn'; gap: 14px 16px; padding: 18px 16px; }
+    .il-card__time { grid-area: time; align-self: start; }
+    .il-card__main { grid-area: main; }
+    .il-card__cap { grid-area: cap; }
+    .il-card__btn { grid-area: btn; }
+    .il-card__clock { font-size: 1.7rem; }
+  }
+
+  /* ---------- PLANS ---------- */
+  .il-toggle { position: relative; display: inline-flex; margin-top: 36px; padding: 4px; border: 1px solid var(--line-2); border-radius: 99px; }
+  .il-toggle__thumb { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 99px; background: var(--lime); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .il-toggle__btn { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 99px; background: transparent; font-size: 14.5px; font-weight: 700; transition: color 0.3s ease; }
+  .il-toggle__btn[aria-pressed='true'] { color: var(--ink); }
+  .il-toggle__btn:focus-visible { outline-offset: -3px; outline-color: var(--orange); }
+  .il-toggle__save { padding: 2px 8px; border-radius: 99px; background: rgba(200, 241, 105, 0.16); color: var(--lime); font-size: 11px; font-weight: 700; }
+  .il-toggle__btn[aria-pressed='true'] .il-toggle__save { background: var(--ink); color: var(--lime); }
+  @media (max-width: 560px) { .il-toggle__save { display: none; } .il-toggle__btn { padding: 0 14px; } }
+
+  .il-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; padding-top: 24px; }
+  .il-plan { position: relative; display: flex; flex-direction: column; gap: 14px; padding: clamp(24px, 3vw, 36px); background: var(--ink-2); border: 1px solid var(--line); }
+  .il-plan--hot { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+  .il-plan--hot :focus-visible { outline-color: var(--ink); }
+  .il-plan__flag { position: absolute; top: -13px; inset-inline-start: clamp(24px, 3vw, 36px); padding: 4px 12px; background: var(--orange); color: var(--ink); font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+  .il-plan__name { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: clamp(2rem, 3vw, 2.6rem); line-height: 1.05; }
+  .il-plan__tag { margin-top: -8px; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+  .il-plan--hot .il-plan__tag, .il-plan--hot .il-plan__billed, .il-plan--hot .il-plan__desc { color: rgba(14, 14, 13, 0.72); }
+  .il-plan__price { display: flex; align-items: flex-end; gap: 10px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .il-plan--hot .il-plan__price { border-top-color: rgba(14, 14, 13, 0.2); }
+  .il-plan__num { display: inline-block; min-width: 2ch; font-family: 'Anton', Impact, sans-serif; font-size: clamp(4.2rem, 7vw, 5.8rem); line-height: 0.85; font-variant-numeric: tabular-nums; }
+  .il-plan__cur { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.35; padding-bottom: 4px; }
+  .il-plan__billed { font-size: 14px; color: var(--mute); min-height: 1.6em; }
+  .il-plan__save { justify-self: start; align-self: flex-start; padding: 3px 10px; background: var(--orange); color: var(--ink); font-size: 12px; font-weight: 700; }
+  .il-plan__desc { color: var(--mute); font-size: 15px; }
+  .il-plan__feats { display: grid; gap: 10px; margin-bottom: 8px; padding-top: 16px; border-top: 1px solid var(--line); flex: 1; align-content: start; }
+  .il-plan--hot .il-plan__feats { border-top-color: rgba(14, 14, 13, 0.2); }
+  .il-plan__feats li { display: flex; gap: 10px; font-size: 15px; }
+  .il-plan__feats .il-ico { color: var(--lime); margin-top: 3px; }
+  .il-plan--hot .il-plan__feats .il-ico { color: var(--ink); }
+  .il-plan .il-btn { width: 100%; }
+  @media (max-width: 979px) { .il-plans { grid-template-columns: 1fr; max-width: 620px; margin-inline: auto; gap: 28px; } }
+
+  .il-compare { padding-top: clamp(72px, 10vw, 128px); }
+  .il-tablewrap { margin-top: 28px; overflow-x: auto; border: 1px solid var(--line); }
+  .il-table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 15px; }
+  .il-table th, .il-table td { padding: 16px 20px; border-bottom: 1px solid var(--line); text-align: center; }
+  .il-table th:first-child { text-align: start; font-weight: 600; }
+  .il-table thead th { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 1.3rem; background: var(--ink-2); }
+  .il-table tbody tr:last-child > * { border-bottom: 0; }
+  .il-table tbody tr:hover > * { background: rgba(242, 240, 234, 0.03); }
+  .il-table .is-hot { background: rgba(200, 241, 105, 0.06); }
+  .il-table thead .is-hot { color: var(--lime); }
+  .il-yes, .il-no { display: inline-flex; justify-content: center; }
+  .il-yes { color: var(--lime); }
+  .il-no { color: #5d5c56; }
+
+  .il-faq { display: grid; grid-template-columns: 1fr 2fr; gap: clamp(24px, 5vw, 80px); padding-block: clamp(72px, 10vw, 128px); }
+  .il-faq__item { border-top: 1px solid var(--line); }
+  .il-faq__item:last-child { border-bottom: 1px solid var(--line); }
+  .il-faq__item summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 64px; padding-block: 14px; cursor: pointer; list-style: none; font-size: clamp(1.05rem, 1.5vw, 1.2rem); font-weight: 600; }
+  .il-faq__item summary::-webkit-details-marker { display: none; }
+  .il-faq__item summary:hover { color: var(--lime); }
+  .il-faq__x { position: relative; flex: none; width: 18px; height: 18px; }
+  .il-faq__x::before, .il-faq__x::after { content: ''; position: absolute; top: 8px; left: 0; width: 18px; height: 2px; background: currentColor; transition: transform 0.3s ease; }
+  .il-faq__x::after { transform: rotate(90deg); }
+  .il-faq__item[open] .il-faq__x::after { transform: rotate(0deg); }
+  .il-faq__item p { padding-bottom: 22px; color: var(--mute); max-width: 62ch; }
+  @media (max-width: 820px) { .il-faq { grid-template-columns: 1fr; } }
+
+  /* ---------- COACHES ---------- */
+  .il-coaches { display: grid; gap: clamp(64px, 9vw, 128px); padding-bottom: clamp(72px, 10vw, 140px); }
+  .il-coach { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(28px, 5vw, 80px); align-items: center; }
+  .il-coach--alt .il-coach__art { order: 2; }
+  .il-coach__art { aspect-ratio: 4 / 5; overflow: hidden; background: var(--ink-2); position: relative; }
+  .il-coach__art::after { content: ''; position: absolute; inset: 0; border: 1px solid rgba(14, 14, 13, 0.25); pointer-events: none; }
+  .il-coach__art:hover .il-portrait { transform: scale(1.04); }
+  .il-coach__num { font-family: 'Anton', Impact, sans-serif; font-size: 15px; letter-spacing: 0.2em; color: var(--lime); }
+  .il-coach__name { margin-top: 10px; font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: clamp(3rem, 7vw, 6.4rem); line-height: var(--lh-d); }
+  .il:lang(ar) .il-coach__name { font-size: clamp(2.4rem, 5.4vw, 4.6rem); }
+  .il-coach__role { margin-top: 12px; font-size: 14px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+  .il-coach__q { margin-top: 28px; padding-inline-start: 20px; border-inline-start: 4px solid var(--lime); font-size: clamp(1.3rem, 2.2vw, 1.8rem); font-weight: 600; line-height: 1.35; }
+  .il-coach__bio { margin-top: 20px; color: var(--mute); max-width: 56ch; }
+  .il-coach__facts { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .il-coach__facts dt { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+  .il-coach__facts dd { font-weight: 600; }
+  .il-coach__tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .il-coach__tags li { padding: 6px 14px; border: 1px solid var(--line-2); border-radius: 99px; font-size: 13.5px; }
+  .il-coach .il-link { margin-top: 20px; }
+  @media (max-width: 820px) {
+    .il-coach { grid-template-columns: 1fr; }
+    .il-coach--alt .il-coach__art { order: 0; }
+    .il-coach__art { max-width: 460px; }
+  }
+
+  /* ---------- JOIN ---------- */
+  .il-join { display: grid; grid-template-columns: 1fr minmax(0, 560px); gap: clamp(32px, 6vw, 96px); align-items: start; padding-block: clamp(48px, 8vw, 104px) clamp(56px, 8vw, 104px); }
+  .il-join .il-ptitle { font-size: clamp(3rem, 7.4vw, 6.4rem); }
+  .il:lang(ar) .il-join .il-ptitle { font-size: clamp(2.3rem, 5.4vw, 4.6rem); }
+  .il-steps { display: grid; gap: 0; margin-top: 36px; counter-reset: s; }
+  .il-steps li { display: grid; grid-template-columns: 44px 1fr; gap: 16px; padding-block: 18px; border-top: 1px solid var(--line); }
+  .il-steps__n { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--lime); color: var(--lime); font-family: 'Anton', Impact, sans-serif; font-size: 1.2rem; }
+  .il-steps h2 { font-size: 1.1rem; font-weight: 700; }
+  .il-steps p { color: var(--mute); font-size: 15px; }
+
+  .il-ticket { display: grid; grid-template-columns: 1fr 84px; margin-top: 36px; max-width: 520px; color: var(--ink); filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.45)); }
+  .il-ticket__main {
+    display: grid; gap: 14px; padding: 22px 24px; background: var(--chalk);
+    -webkit-mask: radial-gradient(circle at 100% 0, transparent 12px, #000 12.5px) top right / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent 12px, #000 12.5px) bottom right / 100% 51% no-repeat;
+    mask: radial-gradient(circle at 100% 0, transparent 12px, #000 12.5px) top right / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent 12px, #000 12.5px) bottom right / 100% 51% no-repeat;
+  }
+  .il-ticket__stub {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 8px;
+    background: var(--lime); border-inline-start: 2px dashed rgba(14, 14, 13, 0.4);
+    -webkit-mask: radial-gradient(circle at 0 0, transparent 12px, #000 12.5px) top left / 100% 51% no-repeat, radial-gradient(circle at 0 100%, transparent 12px, #000 12.5px) bottom left / 100% 51% no-repeat;
+    mask: radial-gradient(circle at 0 0, transparent 12px, #000 12.5px) top left / 100% 51% no-repeat, radial-gradient(circle at 0 100%, transparent 12px, #000 12.5px) bottom left / 100% 51% no-repeat;
+  }
+  [dir='rtl'] .il-ticket__main {
+    -webkit-mask: radial-gradient(circle at 0 0, transparent 12px, #000 12.5px) top left / 100% 51% no-repeat, radial-gradient(circle at 0 100%, transparent 12px, #000 12.5px) bottom left / 100% 51% no-repeat;
+    mask: radial-gradient(circle at 0 0, transparent 12px, #000 12.5px) top left / 100% 51% no-repeat, radial-gradient(circle at 0 100%, transparent 12px, #000 12.5px) bottom left / 100% 51% no-repeat;
+  }
+  [dir='rtl'] .il-ticket__stub {
+    -webkit-mask: radial-gradient(circle at 100% 0, transparent 12px, #000 12.5px) top right / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent 12px, #000 12.5px) bottom right / 100% 51% no-repeat;
+    mask: radial-gradient(circle at 100% 0, transparent 12px, #000 12.5px) top right / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent 12px, #000 12.5px) bottom right / 100% 51% no-repeat;
+  }
+  .il-ticket__stub span { writing-mode: vertical-rl; font-family: 'Anton', Impact, sans-serif; font-size: 26px; letter-spacing: 0.12em; }
+  .il-ticket__stub small { writing-mode: vertical-rl; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+  .il-ticket__top { display: flex; justify-content: space-between; gap: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #55544e; }
+  .il-ticket__no b { color: var(--ink); }
+  .il-ticket__name { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: clamp(1.8rem, 3.4vw, 2.5rem); line-height: 1.1; overflow-wrap: anywhere; min-height: 1.1em; }
+  .il-ticket__rows { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 12px; border-top: 1.5px solid var(--ink); }
+  .il-ticket__rows dt { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6d6c65; }
+  .il-ticket__rows dd { font-weight: 600; font-size: 15px; line-height: 1.35; }
+  .il-ticket__bottom { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .il-ticket__code { width: 120px; height: 32px; flex: none; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 7px, transparent 7px 9px, var(--ink) 9px 10px, transparent 10px 13px); }
+  .il-ticket__valid { font-size: 12px; color: #55544e; text-align: end; }
+
+  .il-form { display: grid; gap: 22px; padding: clamp(22px, 4vw, 40px); background: var(--ink-2); border: 1px solid var(--line); border-top: 6px solid var(--lime); }
+  .il-form__title { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.1; }
+  .il-field { display: grid; gap: 8px; min-width: 0; }
+  .il-field--set { margin: 0; padding: 0; border: 0; }
+  .il-field label, .il-field legend { padding: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--chalk); }
+  .il-field legend { margin-bottom: 10px; }
+  .il:lang(ar) .il-field label, .il:lang(ar) .il-field legend { font-size: 14.5px; font-weight: 600; }
+  .il-field input[type='text'], .il-field input[type='tel'] {
+    width: 100%; min-height: 54px; padding: 0 2px; border: 0; border-bottom: 2px solid var(--line-2); border-radius: 0;
+    background: transparent; color: var(--chalk); font: 500 1.15rem/1.2 var(--fb); transition: border-color 0.2s ease;
+  }
+  .il-field input[type='tel'] { text-align: start; }
+  [dir='rtl'] .il-field input[type='tel'] { text-align: right; }
+  .il-field input::placeholder { color: #66655e; }
+  .il-field input:hover { border-bottom-color: var(--mute); }
+  .il-field input:focus { outline: none; border-bottom-color: var(--lime); }
+  .il-field input:focus-visible { outline: none; box-shadow: 0 2px 0 0 var(--lime); }
+  .il-field input[aria-invalid='true'] { border-bottom-color: var(--orange); }
+  .il-hint { font-size: 13px; color: var(--mute); }
+  .il-err { font-size: 13.5px; font-weight: 600; color: var(--orange); }
+  .il-opts { display: grid; gap: 10px; }
+  .il-opts--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .il-opts--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .il-opt { position: relative; display: block; cursor: pointer; }
+  .il-opt input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .il-opt__box {
+    position: relative; display: grid; gap: 2px; min-height: 64px; height: 100%; padding: 12px 36px 12px 14px;
+    border: 1.5px solid var(--line-2); border-radius: 2px; transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  [dir='rtl'] .il-opt__box { padding: 12px 14px 12px 36px; }
+  .il-opt__t { font-weight: 700; font-size: 15px; line-height: 1.3; }
+  .il-opt__d { font-size: 12.5px; color: var(--mute); }
+  [dir='rtl'] .il-opt__d[dir='ltr'] { text-align: right; }
+  .il-opt__tick { position: absolute; top: 10px; inset-inline-end: 10px; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--line-2); border-radius: 50%; color: transparent; }
+  .il-opt:hover .il-opt__box { border-color: var(--mute); }
+  .il-opt input:checked + .il-opt__box { border-color: var(--lime); background: rgba(200, 241, 105, 0.08); }
+  .il-opt input:checked + .il-opt__box .il-opt__tick { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+  .il-opt input:focus-visible + .il-opt__box { outline: 3px solid var(--lime); outline-offset: 2px; }
+  .il-field--set.is-invalid .il-opt__box { border-color: rgba(255, 90, 31, 0.6); }
+  .il-form__sum { padding: 12px 14px; border-inline-start: 3px solid var(--orange); background: rgba(255, 90, 31, 0.1); font-size: 14px; font-weight: 600; }
+  .il-form__note { font-size: 13px; color: var(--mute); text-align: center; }
+  @media (max-width: 979px) { .il-join { grid-template-columns: 1fr; } .il-join .il-form { order: 0; } }
+  @media (max-width: 480px) {
+    .il-opts--3 { grid-template-columns: 1fr; }
+    .il-ticket { grid-template-columns: 1fr 64px; }
+    .il-ticket__stub span { font-size: 20px; }
+    .il-ticket__code { width: 84px; }
+  }
+
+  /* split helper */
+  .il-split { padding-block: clamp(56px, 8vw, 104px) clamp(72px, 10vw, 140px); border-top: 1px solid var(--line); }
+  .il-split__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 28px; margin-bottom: 32px; }
+  .il-split__pick { display: flex; gap: 8px; }
+  .il-split__n { display: grid; justify-items: center; align-content: center; width: 78px; height: 84px; border: 1.5px solid var(--line-2); border-radius: 2px; background: transparent; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+  .il-split__n span { font-family: 'Anton', Impact, sans-serif; font-size: 2.2rem; line-height: 1; }
+  .il-split__n small { font-size: 10.5px; font-weight: 600; color: var(--mute); text-align: center; line-height: 1.2; padding-inline: 4px; }
+  .il-split__n:hover { border-color: var(--chalk); }
+  .il-split__n[aria-pressed='true'] { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+  .il-split__n[aria-pressed='true'] small { color: rgba(14, 14, 13, 0.7); }
+  .il-split__n[aria-pressed='true']:focus-visible { outline-color: var(--chalk); }
+  .il-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .il-week__d { display: grid; align-content: start; gap: 6px; min-height: 150px; padding: 16px 14px; background: var(--ink-2); border-top: 5px solid var(--lime); }
+  .il-week__d.is-rest { border-top-color: var(--line-2); background: repeating-linear-gradient(-45deg, var(--ink-2) 0 10px, #131311 10px 20px); }
+  .il-week__day { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+  .il-week__s { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 1.45rem; line-height: 1.1; }
+  .il:lang(ar) .il-week__s { font-size: 1.1rem; }
+  .il-week__d.is-rest .il-week__s { color: var(--mute); }
+  .il-week__c { font-size: 13px; color: var(--mute); line-height: 1.4; }
+  .il-split__note { margin-top: 22px; font-size: 1.05rem; max-width: 60ch; }
+  @media (max-width: 899px) {
+    .il-week { grid-template-columns: 1fr; gap: 6px; }
+    .il-week__d { grid-template-columns: 84px 1fr; grid-template-areas: 'day s' 'day c'; min-height: 0; padding: 12px 14px; border-top: 0; border-inline-start: 5px solid var(--lime); column-gap: 14px; row-gap: 2px; }
+    .il-week__d.is-rest { border-inline-start-color: var(--line-2); }
+    .il-week__day { grid-area: day; align-self: center; }
+    .il-week__s { grid-area: s; }
+    .il-week__c { grid-area: c; }
+  }
+  @media (max-width: 420px) { .il-split__n { width: 68px; height: 76px; } }
+
+  /* ---------- FOOTER ---------- */
+  .il-foot { border-top: 1px solid var(--line); padding-top: clamp(56px, 8vw, 96px); padding-bottom: 80px; background: var(--ink); }
+  .il-foot__grid { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 40px 32px; }
+  .il-foot__brand p { margin-top: 14px; color: var(--mute); max-width: 30ch; }
+  .il-foot__h { margin-bottom: 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime); }
+  .il-foot__hours { display: grid; gap: 10px; }
+  .il-foot__hours dt { font-weight: 600; }
+  .il-foot__hours dd { color: var(--mute); font-size: 14.5px; }
+  .il-foot__addr { display: grid; gap: 12px; font-style: normal; color: var(--mute); font-size: 14.5px; }
+  .il-foot__addr > span { display: flex; gap: 10px; }
+  .il-foot__addr .il-ico { margin-top: 4px; color: var(--chalk); }
+  .il-foot__links { display: grid; }
+  .il-foot__links a { display: inline-flex; align-items: center; min-height: 40px; color: var(--mute); transition: color 0.2s ease; }
+  .il-foot__links a:hover { color: var(--lime); }
+  .il-foot__mark {
+    display: flex; align-items: center; justify-content: center; margin-top: clamp(48px, 8vw, 96px);
+    font-family: 'Anton', Impact, sans-serif; font-size: clamp(4rem, 19vw, 18rem); line-height: 0.8; letter-spacing: 0.01em;
+    color: transparent; -webkit-text-stroke: 1.5px rgba(242, 240, 234, 0.22); user-select: none; white-space: nowrap;
+  }
+  .il-foot__mark span { display: inline-block; width: 0.42em; height: 0.12em; margin-inline: 0.08em; background: var(--lime); transform: skewX(-24deg); }
+  .il-foot__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--mute); font-size: 13.5px; }
+  .il-foot__top { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--chalk); font-weight: 600; }
+  .il-foot__top .il-flip { transform: rotate(-90deg); }
+  .il-foot__top:hover { color: var(--lime); }
+  @media (max-width: 1023px) { .il-foot__grid { grid-template-columns: repeat(2, 1fr); } .il-foot__brand { grid-column: 1 / -1; } }
+  @media (max-width: 420px) { .il-foot__grid { grid-template-columns: 1fr; } }
+
+  /* ---------- motion preferences ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .il *, .il *::before, .il *::after { animation: none !important; transition: none !important; }
+    .il-marquee__track { flex-wrap: wrap; width: auto; }
+    .il-marquee__set + .il-marquee__set { display: none; }
+  }
+</style>

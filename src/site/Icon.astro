@@ -1,0 +1,57 @@
+---
+// Line icons for IRONLINE (24px grid, 2px stroke, round caps).
+type Name = 'strength' | 'hiit' | 'spin' | 'boxing' | 'mobility' | 'arrow' | 'check' | 'minus' | 'clock' | 'pin' | 'phone';
+interface Props { name: Name; size?: number; class?: string; }
+const { name, size = 20, class: cls = '' } = Astro.props;
+---
+<svg
+  class:list={['il-ico', cls, name === 'arrow' && 'il-flip']}
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  {name === 'strength' && <path d="M6 6.5v11M2.5 9.5v5M18 6.5v11M21.5 9.5v5M6 12h12" />}
+  {name === 'hiit' && <path d="M13 2.5 4.5 13.5h6.5l-1 8 8.5-11h-6.5l1-8z" />}
+  {name === 'spin' && (
+    <Fragment>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="2" />
+      <path d="M12 3v7M12 14v7M3 12h7M14 12h7" />
+    </Fragment>
+  )}
+  {name === 'boxing' && (
+    <Fragment>
+      <path d="M7 11V7.5A4.5 4.5 0 0 1 11.5 3h2A4.5 4.5 0 0 1 18 7.5V12a5 5 0 0 1-5 5H9a2 2 0 0 1-2-2v-4z" />
+      <path d="M7 11h3.5a2 2 0 0 0 0-4H9M8.5 17v4h8v-5" />
+    </Fragment>
+  )}
+  {name === 'mobility' && (
+    <Fragment>
+      <circle cx="12" cy="4.5" r="2" />
+      <path d="M3.5 9 12 11l8.5-2M12 11v4l-4.5 6M12 15l4.5 6" />
+    </Fragment>
+  )}
+  {name === 'arrow' && <path d="M4 12h16M14 6l6 6-6 6" />}
+  {name === 'check' && <path d="M4.5 12.5l4.5 4.5L19.5 6.5" />}
+  {name === 'minus' && <path d="M7 12h10" />}
+  {name === 'clock' && (
+    <Fragment>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </Fragment>
+  )}
+  {name === 'pin' && (
+    <Fragment>
+      <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </Fragment>
+  )}
+  {name === 'phone' && <path d="M5 3.5h3.5l1.5 4.5-2.2 1.4a11 11 0 0 0 6.8 6.8l1.4-2.2 4.5 1.5V19a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3 5.5a2 2 0 0 1 2-2z" />}
+</svg>
