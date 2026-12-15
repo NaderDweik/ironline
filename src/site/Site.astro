@@ -20,6 +20,8 @@ import Photo from '../Photo.astro';
 import { photosFor } from '../photo';
 import Logo from './Logo.astro';
 import Account from './Account.astro';
+import OneRepMax from '../features/one-rep-max/OneRepMax.astro';
+import { strings as oneRm } from '../features/one-rep-max/strings';
 
 interface Props { lang: 'en' | 'ar'; }
 const { lang } = Astro.props;
@@ -239,6 +241,9 @@ const split3 = splits['3'];
         <p class="il-kicker" data-rv>{C.kicker}</p>
         <h1 class="il-ptitle" id="il-h-classes" tabindex="-1" data-rv>{C.title}</h1>
         <p class="il-lede" data-rv>{C.intro}</p>
+        <nav class="il-chips il-tools" aria-label={oneRm[lang].toolsLabel} data-rv>
+          <a class="il-chip" href="#/one-rep-max">{oneRm[lang].link}</a>
+        </nav>
       </header>
 
       <div class="il-wrap il-tt">
@@ -595,6 +600,8 @@ const split3 = splits['3'];
       </section>
     </section>
     <!-- ============ NOT FOUND ============ -->
+    <OneRepMax lang={lang} />
+
     <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
       <header class="il-wrap il-phead">
         <p class="il-kicker" data-rv>{t.missing.kicker}</p>
@@ -643,6 +650,7 @@ const split3 = splits['3'];
           <h2 class="il-foot__h">{t.footer.navTitle}</h2>
           <ul class="il-foot__links">
             {t.nav.items.map((i) => <li><a href={navHref(i.id)}>{i.label}</a></li>)}
+            <li><a href="#/one-rep-max">{oneRm[lang].footer}</a></li>
           </ul>
         </div>
       </div>
@@ -1846,7 +1854,7 @@ const split3 = splits['3'];
   .il-field label, .il-field legend { padding: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--chalk); }
   .il-field legend { margin-bottom: 10px; }
   .il:lang(ar) .il-field label, .il:lang(ar) .il-field legend { font-size: 14.5px; font-weight: 600; }
-  .il-field input[type='text'], .il-field input[type='tel'] {
+  .il-field input[type='text'], .il-field input[type='tel'], .il-field input[type='number'] {
     width: 100%; min-height: 54px; padding: 0 2px; border: 0; border-bottom: 2px solid var(--line-2); border-radius: 0;
     background: transparent; color: var(--chalk); font: 500 1.15rem/1.2 var(--fb); transition: border-color 0.2s ease;
   }
