@@ -1,5 +1,7 @@
 ---
 import PrivacyCentre from '../features/privacy-centre/PrivacyCentre.astro';
+import MembershipRules from '../features/membership-rules/MembershipRules.astro';
+import { strings as membershipCopy } from '../features/membership-rules/strings';
 import OfflineApp from '../features/offline-app/OfflineApp.astro';
 import SiteTools from '../features/site-tools/SiteTools.astro';
 import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
@@ -432,6 +434,8 @@ const split3 = splits['3'];
           })}
         </div>
 
+        <p class="il-plans__more"><a class="il-btn il-btn--ghost" href="#/membership">{membershipCopy[lang].linkText}<Icon name="arrow" /></a></p>
+
         <section class="il-compare" aria-labelledby="il-h-compare">
           <h2 class="il-h2" id="il-h-compare" data-sr>{P.compareTitle}</h2>
           <div class="il-tablewrap" role="region" aria-labelledby="il-h-compare" tabindex="0" data-sr>
@@ -648,6 +652,7 @@ const split3 = splits['3'];
     <ComfortSettings lang={lang} />
     <OfflineApp lang={lang} />
     <PrivacyCentre lang={lang} />
+    <MembershipRules lang={lang} />
     <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
       <header class="il-wrap il-phead">
         <p class="il-kicker" data-rv>{t.missing.kicker}</p>
@@ -1794,6 +1799,7 @@ const split3 = splits['3'];
   .il-toggle__btn[aria-pressed='true'] .il-toggle__save { background: var(--ink); color: var(--lime); }
   @media (max-width: 560px) { .il-toggle__save { display: none; } .il-toggle__btn { padding: 0 14px; } }
 
+  .il-plans__more { margin: 22px 0 0; }
   .il-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; padding-top: 24px; }
   .il-plan { position: relative; display: flex; flex-direction: column; gap: 14px; padding: clamp(24px, 3vw, 36px); background: var(--ink-2); border: 1px solid var(--line); }
   .il-plan--hot { background: var(--lime-bg); color: var(--on-accent); border-color: var(--lime); }
