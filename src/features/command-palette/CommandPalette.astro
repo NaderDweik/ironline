@@ -1,0 +1,208 @@
+---
+// Site-wide search (Ctrl/Cmd+K, or the footer button): pages, classes and coaches. Built on a native dialog.
+import { content, classDiscipline } from '../../site/content';
+import type { Entry } from './logic';
+import { strings } from './strings';
+import { strings as oneRm } from '../one-rep-max/strings';
+import { strings as timer } from '../workout-timer/strings';
+import { strings as planner } from '../week-planner/strings';
+import { strings as lifts } from '../lift-log/strings';
+import { strings as warm } from '../warmup-builder/strings';
+import { strings as coachMatch } from '../compare-coaches/strings';
+import { strings as muscles } from '../body-map/strings';
+import { strings as challenge } from '../challenge/strings';
+import { strings as calendar } from '../class-calendar/strings';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const t = content[lang];
+
+const pages: Entry[] = [
+  ...t.nav.items.map((i) => ({ kind: 'page' as const, label: i.label, detail: '', href: i.id === 'home' ? '#/' : `#/${i.id}` })),
+  { kind: 'page', label: oneRm[lang].link, detail: '', href: '#/one-rep-max' },
+  { kind: 'page', label: timer[lang].link, detail: '', href: '#/workout-timer' },
+  { kind: 'page', label: planner[lang].link, detail: '', href: '#/week-planner' },
+  { kind: 'page', label: lifts[lang].footer, detail: '', href: '#/lift-log' },
+  { kind: 'page', label: warm[lang].link, detail: '', href: '#/warm-up' },
+  { kind: 'page', label: coachMatch[lang].link, detail: '', href: '#/coach-match' },
+  { kind: 'page', label: muscles[lang].link, detail: '', href: '#/body-map' },
+  { kind: 'page', label: challenge[lang].link, detail: '', href: '#/challenge' },
+  { kind: 'page', label: calendar[lang].link, detail: '', href: '#/class-calendar' },
+];
+const classes: Entry[] = Object.entries(t.classes.names).map(([key, label]) => {
+  const disc = classDiscipline[key as keyof typeof classDiscipline];
+  return { kind: 'class' as const, label, detail: t.classes.disciplines[disc], href: `#/classes?d=${disc}` };
+});
+const coaches: Entry[] = t.coaches.list.map((c) => ({ kind: 'coach' as const, label: c.name, detail: c.role, href: '#/coaches' }));
+const cfg = { kinds: s.kinds, count: s.count, none: s.none, entries: [...pages, ...classes, ...coaches] };
+---
+<dialog class="il-cp" data-cp data-cp-cfg={JSON.stringify(cfg)} aria-labelledby="il-cp-title">
+  <form class="il-cp__form" data-cp-form>
+    <div class="il-cp__head">
+      <h2 class="il-cp__title" id="il-cp-title">{s.title}</h2>
+      <button type="button" class="il-cp__close" data-cp-close>{s.close}</button>
+    </div>
+    <label class="il-sr" for="il-cp-input">{s.label}</label>
+    <input
+      class="il-cp__input"
+      id="il-cp-input"
+      type="text"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="il-cp-list"
+      aria-autocomplete="list"
+      aria-activedescendant=""
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      maxlength="80"
+      placeholder={s.placeholder}
+      data-cp-input
+    />
+    <p class="il-cp__status" aria-live="polite" data-cp-status></p>
+    <ul class="il-cp__list" role="listbox" id="il-cp-list" aria-label={s.results} data-cp-list></ul>
+    <p class="il-cp__hint">{s.hint}</p>
+  </form>
+</dialog>
+
+<script>
+  import { search, type Entry, type Kind } from './logic';
+
+  const root = document.querySelector<HTMLDialogElement>('[data-cp]');
+  if (root) init(root);
+
+  function init(root: HTMLDialogElement) {
+    const cfg = JSON.parse(root.dataset.cpCfg ?? '{}') as { kinds: Record<Kind, string>; count: string; none: string; entries: Entry[] };
+    const input = root.querySelector<HTMLInputElement>('[data-cp-input]');
+    const list = root.querySelector<HTMLElement>('[data-cp-list]');
+    const status = root.querySelector<HTMLElement>('[data-cp-status]');
+    const form = root.querySelector<HTMLFormElement>('[data-cp-form]');
+    const closeBtn = root.querySelector<HTMLButtonElement>('[data-cp-close]');
+    if (!input || !list || !status || !form) return;
+    const openers = Array.from(document.querySelectorAll<HTMLElement>('[data-cp-open]'));
+    const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+
+    let results: Entry[] = [];
+    let active = 0;
+    let returnTo: HTMLElement | null = null;
+
+    const paintActive = () => {
+      const items = Array.from(list.querySelectorAll<HTMLElement>('[role="option"]'));
+      items.forEach((li, i) => li.setAttribute('aria-selected', String(i === active)));
+      const current = items[active];
+      input.setAttribute('aria-activedescendant', current?.id ?? '');
+      current?.scrollIntoView({ block: 'nearest' });
+    };
+
+    /* Read the query now and draw the matches. Typed text only ever goes in as text. */
+    const draw = () => {
+      results = search(input.value, cfg.entries);
+      active = 0;
+      list.replaceChildren(
+        ...results.map((e, i) => {
+          const li = document.createElement('li');
+          li.id = `il-cp-opt-${i}`;
+          li.className = 'il-cp__opt';
+          li.setAttribute('role', 'option');
+          li.setAttribute('aria-selected', 'false');
+          const kind = document.createElement('span');
+          kind.className = 'il-cp__kind';
+          kind.textContent = cfg.kinds[e.kind];
+          const label = document.createElement('span');
+          label.className = 'il-cp__name';
+          label.textContent = e.label;
+          li.append(kind, label);
+          if (e.detail) {
+            const detail = document.createElement('span');
+            detail.className = 'il-cp__detail';
+            detail.textContent = e.detail;
+            li.append(detail);
+          }
+          li.addEventListener('mousemove', () => {
+            if (active !== i) {
+              active = i;
+              paintActive();
+            }
+          });
+          li.addEventListener('click', () => go(i));
+          return li;
+        })
+      );
+      status.textContent = results.length ? fill(cfg.count, { n: results.length }) : fill(cfg.none, { q: input.value.trim() });
+      paintActive();
+    };
+
+    const go = (i: number) => {
+      const e = results[i];
+      if (!e) return;
+      root.close();
+      window.location.hash = e.href;
+    };
+
+    const open = () => {
+      returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      input.value = '';
+      draw();
+      if (typeof root.showModal === 'function') root.showModal();
+      else root.setAttribute('open', '');
+      input.focus();
+    };
+
+    input.addEventListener('input', draw);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' && results.length) {
+        e.preventDefault();
+        active = (active + 1) % results.length;
+        paintActive();
+      } else if (e.key === 'ArrowUp' && results.length) {
+        e.preventDefault();
+        active = (active - 1 + results.length) % results.length;
+        paintActive();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        go(active);
+      }
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      go(active);
+    });
+    closeBtn?.addEventListener('click', () => root.close());
+    root.addEventListener('click', (e) => {
+      if (e.target === root) root.close(); // a click on the backdrop
+    });
+    root.addEventListener('close', () => returnTo?.focus());
+    openers.forEach((b) => b.addEventListener('click', open));
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (root.open) root.close();
+        else open();
+      }
+    });
+  }
+</script>
+
+<style is:global>
+  .il-cp { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 48px); margin: auto; padding: 0; border: 1px solid var(--line-2); background: var(--ink-2); color: var(--chalk); overflow: auto; }
+  .il-cp::backdrop { background: color-mix(in srgb, var(--ink) 72%, transparent); }
+  .il-cp__form { display: grid; gap: 14px; padding: clamp(18px, 3vw, 28px); min-width: 0; }
+  .il-cp__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .il-cp__title { font-family: var(--fd); font-weight: var(--fdw); font-size: 1.6rem; line-height: 1; margin: 0; }
+  .il-cp__close { min-height: 44px; min-width: 44px; padding: 0 12px; border: 1px solid var(--line-2); background: transparent; color: var(--chalk); font: inherit; font-weight: 600; cursor: pointer; }
+  .il-cp__close:focus-visible, .il-cp__input:focus-visible, .il-cp__opt:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+  .il-cp__input { width: 100%; min-height: 52px; padding: 0 4px; border: 0; border-bottom: 2px solid var(--line-2); border-radius: 0; background: transparent; color: var(--chalk); font: 500 1.1rem/1.2 var(--fb); }
+  .il-cp__input::placeholder { color: var(--mute); }
+  .il-cp__status { margin: 0; min-height: 1.4em; color: var(--mute); font-size: 14px; }
+  .il-cp__list { display: grid; gap: 0; max-height: min(52vh, 420px); overflow-y: auto; padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--line); }
+  .il-cp__list:empty { display: none; }
+  .il-cp__opt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; align-items: baseline; padding: 12px 10px; min-height: 44px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .il-cp__opt[aria-selected='true'] { background: var(--chalk); color: var(--ink); }
+  .il-cp__opt[aria-selected='true'] .il-cp__kind, .il-cp__opt[aria-selected='true'] .il-cp__detail { color: var(--ink); }
+  .il-cp__kind { font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lime); min-width: 4.5em; }
+  .il:lang(ar) .il-cp__kind { letter-spacing: 0; font-size: 13px; }
+  .il-cp__name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .il-cp__detail { grid-column: 2; font-size: 13.5px; color: var(--mute); min-width: 0; overflow-wrap: anywhere; }
+  .il-cp__hint { margin: 0; font-size: 13px; color: var(--mute); }
+</style>
