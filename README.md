@@ -2,6 +2,8 @@
 
 A coached training floor in Khalda for people who want to get properly strong.
 
+**Live demo:** [English](https://naderdweik.github.io/ironline/) · [العربية](https://naderdweik.github.io/ironline/ar/)
+
 > **Concept project.** IRONLINE is a fictional business, not a real client. This site was designed and built as a portfolio piece by Nibnee.
 
 ![IRONLINE, English version](screenshots/en.webp)
