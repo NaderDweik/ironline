@@ -48,6 +48,7 @@ export const meta: DemoMeta = {
       'Guests move or cancel a session with a code or a private link',
       'A staff desk with a safe sign-in and today at a glance',
       'Day board for the team with one-press check-in',
+      'A waiting list that books the next person when a place opens',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -79,6 +80,7 @@ export const meta: DemoMeta = {
       'نقل حجز الجلسة أو إلغاؤه برمز أو رابط خاص',
       'مكتب للفريق بتسجيل دخول آمن وملخص لليوم',
       'لوحة يومية للفريق مع تسجيل الوصول بضغطة',
+      'قائمة انتظار تحجز للشخص التالي فور توفر مكان',
     ],
   },
   views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge', 'class-calendar', 'comfort', 'offline', 'privacy', 'membership', 'guest-pass', 'year-in-iron', 'sessions', 'manage', 'desk'],
