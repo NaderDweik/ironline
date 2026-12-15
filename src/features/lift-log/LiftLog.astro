@@ -1,0 +1,341 @@
+---
+// View #/lift-log: log sets and reps per lift, see personal bests and a progress line. Stored on this device.
+import { strings } from './strings';
+import { LIFTS } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+---
+<section class="il-view il-ll-view" data-view="lift-log" aria-labelledby="il-h-ll" hidden>
+  <header class="il-wrap il-phead">
+    <p class="il-kicker" data-rv>{s.kicker}</p>
+    <h1 class="il-ptitle" id="il-h-ll" tabindex="-1" data-rv>{s.title}</h1>
+    <p class="il-lede" data-rv>{s.lede}</p>
+  </header>
+
+  <div class="il-wrap il-ll" data-ll>
+    <div class="il-ll__grid">
+      <form class="il-form il-ll__form" novalidate data-ll-form data-rv>
+        <div class="il-field">
+          <label for="il-ll-lift">{s.lift}</label>
+          <select id="il-ll-lift" name="lift" class="il-ll__select" data-ll-lift>
+            {LIFTS.map((l) => <option value={l}>{s.liftNames[l]}</option>)}
+          </select>
+        </div>
+        <div class="il-field">
+          <label for="il-ll-date">{s.date}</label>
+          <input id="il-ll-date" name="date" type="date" dir="ltr" class="il-ll__date" data-ll-date />
+        </div>
+        <div class="il-field">
+          <label for="il-ll-sets">{s.sets}</label>
+          <input id="il-ll-sets" name="sets" type="number" inputmode="numeric" min="1" max="10" step="1" value="3" dir="ltr" data-ll-count />
+        </div>
+        <div class="il-ll__rows" data-ll-rows></div>
+        <p class="il-rm__err" role="alert" hidden data-ll-err></p>
+        <div class="il-ll__actions">
+          <button type="submit" class="il-btn il-btn--lime" data-ll-save>{s.save}</button>
+        </div>
+        <p class="il-rm__note">{s.storage}</p>
+      </form>
+
+      <section class="il-ll__out" aria-label={s.progress}>
+        <div class="il-field il-ll__showfield">
+          <label for="il-ll-show">{s.showLift}</label>
+          <select id="il-ll-show" class="il-ll__select" data-ll-show>
+            {LIFTS.map((l) => <option value={l}>{s.liftNames[l]}</option>)}
+          </select>
+        </div>
+        <p class="il-ll__status" aria-live="polite" data-ll-status></p>
+        <dl class="il-ll__bests">
+          <div><dt>{s.heaviest}</dt><dd class="is-empty" data-ll-heavy>{s.none}</dd></div>
+          <div><dt>{s.estimate}</dt><dd class="is-empty" data-ll-est>{s.none}</dd></div>
+        </dl>
+
+        <h2 class="il-rm__h" id="il-h-ll-prog" tabindex="-1">{s.progress}</h2>
+        <div class="il-ll__chart">
+          <svg class="il-ll__svg" viewBox="0 0 600 220" role="img" aria-label={s.progress} data-ll-chart focusable="false"></svg>
+          <p class="il-rm__note" data-ll-chartnote></p>
+        </div>
+
+        <h2 class="il-rm__h" id="il-h-ll-hist" tabindex="-1">{s.history}</h2>
+        <ol class="il-ll__list" data-ll-list></ol>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { LIFTS, checkSession, beatsBest, personalBests, progressSeries, parseStored, localDay, sessionEstimate, type Lift, type Session, type CheckError } from './logic';
+  import { strings } from './strings';
+
+  const root = document.querySelector<HTMLElement>('[data-ll]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const lang = root.closest('[data-il]')?.getAttribute('data-lang') === 'ar' ? 'ar' : 'en';
+    const s = strings[lang];
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel);
+    const fill = (text: string, vars: Record<string, string | number>) =>
+      text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const NS = 'http://www.w3.org/2000/svg';
+    const KEY = 'ironline-lifts-v1';
+
+    const form = q<HTMLFormElement>('[data-ll-form]');
+    const liftIn = q<HTMLSelectElement>('[data-ll-lift]');
+    const dateIn = q<HTMLInputElement>('[data-ll-date]');
+    const countIn = q<HTMLInputElement>('[data-ll-count]');
+    const rowsEl = q<HTMLElement>('[data-ll-rows]');
+    const err = q<HTMLElement>('[data-ll-err]');
+    const showIn = q<HTMLSelectElement>('[data-ll-show]');
+    const status = q<HTMLElement>('[data-ll-status]');
+    const heavy = q<HTMLElement>('[data-ll-heavy]');
+    const est = q<HTMLElement>('[data-ll-est]');
+    const chart = q<SVGSVGElement>('[data-ll-chart]');
+    const chartNote = q<HTMLElement>('[data-ll-chartnote]');
+    const list = q<HTMLElement>('[data-ll-list]');
+    if (!form || !liftIn || !dateIn || !countIn || !rowsEl || !err || !showIn || !status || !heavy || !est || !chart || !chartNote || !list) return;
+
+    const today = () => localDay(new Date());
+    const liftName = (l: Lift) => s.liftNames[l];
+
+    let sessions: Session[] = [];
+    try {
+      sessions = parseStored(JSON.parse(window.localStorage.getItem(KEY) ?? 'null'), today());
+    } catch {
+      sessions = [];
+    }
+    let canSave = true;
+    const persist = () => {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(sessions));
+        canSave = true;
+      } catch {
+        canSave = false;
+      }
+    };
+
+    const fmtKg = (n: number) => `${n} ${s.kg}`;
+
+    /* Set rows: one reps and one kg field per set. Typed values survive a change in the set count. */
+    const renderRows = () => {
+      const n = Math.min(10, Math.max(1, Math.floor(Number(countIn.value)) || 0));
+      const old = Array.from(rowsEl.querySelectorAll<HTMLInputElement>('input'));
+      rowsEl.replaceChildren();
+      for (let i = 1; i <= n; i++) {
+        const row = document.createElement('div');
+        row.className = 'il-ll__set';
+        const mk = (kind: 'reps' | 'kg', label: string, value: string, step: string, min: string, max: string) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'il-field';
+          const lab = document.createElement('label');
+          lab.htmlFor = `il-ll-${kind}-${i}`;
+          lab.textContent = label;
+          const input = document.createElement('input');
+          input.id = `il-ll-${kind}-${i}`;
+          input.type = 'number';
+          input.inputMode = kind === 'kg' ? 'decimal' : 'numeric';
+          input.name = `${kind}${i}`;
+          input.min = min;
+          input.max = max;
+          input.step = step;
+          input.dir = 'ltr';
+          input.dataset.ll = kind;
+          input.value = value;
+          wrap.append(lab, input);
+          return wrap;
+        };
+        const prevReps = old[(i - 1) * 2]?.value ?? '5';
+        const prevKg = old[(i - 1) * 2 + 1]?.value ?? '60';
+        row.append(
+          mk('reps', fill(s.setReps, { n: i }), prevReps, '1', '1', '30'),
+          mk('kg', fill(s.setKg, { n: i }), prevKg, '0.5', '0.5', '500'),
+        );
+        rowsEl.append(row);
+      }
+    };
+
+    const readSets = () => {
+      const reps = Array.from(rowsEl.querySelectorAll<HTMLInputElement>('[data-ll="reps"]'));
+      const kgs = Array.from(rowsEl.querySelectorAll<HTMLInputElement>('[data-ll="kg"]'));
+      return reps.map((r, i) => ({ reps: Number(r.value), kg: Number(kgs[i]?.value) }));
+    };
+
+    const setError = (key: CheckError | null) => {
+      err.hidden = key === null;
+      err.textContent = key ? s.errors[key] : '';
+    };
+
+    const summary = (sets: Session['sets']) =>
+      fill(s.summary, { n: sets.length, list: sets.map((x) => `${x.reps} × ${fmtKg(x.kg)}`).join(', ') });
+
+    const el = (tag: string, cls: string, text?: string) => {
+      const node = document.createElement(tag);
+      node.className = cls;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+
+    /* Progress line: best estimate per day, drawn in SVG with text labels taken from the data. */
+    const drawChart = (lift: Lift) => {
+      const series = progressSeries(sessions, lift);
+      chart.replaceChildren();
+      if (series.length === 0) {
+        chartNote.textContent = s.none;
+        chart.setAttribute('aria-label', s.progress);
+        return;
+      }
+      const values = series.map((p) => p.kg);
+      const lo = Math.min(...values);
+      const hi = Math.max(...values);
+      const pad = 36;
+      const x = (i: number) => (series.length === 1 ? 300 : pad + (i * (600 - 2 * pad)) / (series.length - 1));
+      const y = (v: number) => (hi === lo ? 110 : 200 - pad / 2 - ((v - lo) / (hi - lo)) * (200 - pad));
+      if (series.length > 1) {
+        const line = document.createElementNS(NS, 'polyline');
+        line.setAttribute('points', series.map((p, i) => `${x(i)},${y(p.kg)}`).join(' '));
+        line.setAttribute('class', 'il-ll__line');
+        chart.append(line);
+      }
+      series.forEach((p, i) => {
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('cx', String(x(i)));
+        c.setAttribute('cy', String(y(p.kg)));
+        c.setAttribute('r', '6');
+        c.setAttribute('class', 'il-ll__dot');
+        chart.append(c);
+      });
+      const top = document.createElementNS(NS, 'text');
+      top.setAttribute('x', '4');
+      top.setAttribute('y', '22');
+      top.setAttribute('class', 'il-ll__tick');
+      top.textContent = fmtKg(hi);
+      const bottom = document.createElementNS(NS, 'text');
+      bottom.setAttribute('x', '4');
+      bottom.setAttribute('y', '214');
+      bottom.setAttribute('class', 'il-ll__tick');
+      bottom.textContent = fmtKg(lo);
+      chart.append(top, bottom);
+      chart.setAttribute(
+        'aria-label',
+        fill(s.chartLabel, { lift: liftName(lift), n: series.length, first: series[0].kg, last: series[series.length - 1].kg }),
+      );
+      chartNote.textContent = series.length === 1 ? s.chartNeed : '';
+    };
+
+    const render = () => {
+      const lift = showIn.value as Lift;
+      const bests = personalBests(sessions, lift);
+      heavy.textContent = bests.heaviest
+        ? `${bests.heaviest.reps} × ${fmtKg(bests.heaviest.kg)} · ${bests.heaviest.date}`
+        : s.none;
+      est.textContent = bests.estimate ? `${fmtKg(bests.estimate.kg)} · ${bests.estimate.date}` : s.none;
+      heavy.classList.toggle('is-empty', !bests.heaviest);
+      est.classList.toggle('is-empty', !bests.estimate);
+      drawChart(lift);
+
+      const mine = sessions.filter((x) => x.lift === lift).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      list.replaceChildren();
+      if (mine.length === 0) {
+        list.append(el('li', 'il-ll__empty', s.empty));
+      }
+      for (const sess of mine) {
+        const li = el('li', 'il-ll__item');
+        const text = el('div', 'il-ll__text');
+        text.append(el('p', 'il-ll__when', sess.date), el('p', 'il-ll__sum', summary(sess.sets)));
+        const best = sessionEstimate(sess);
+        if (best !== null) text.append(el('p', 'il-ll__est', `${s.estimate}: ${fmtKg(best)}`));
+        const del = el('button', 'il-btn il-btn--ghost il-ll__del', s.del);
+        del.setAttribute('type', 'button');
+        del.setAttribute('aria-label', fill(s.delLabel, { date: sess.date }));
+        del.addEventListener('click', () => {
+          sessions = sessions.filter((x) => x.id !== sess.id);
+          persist();
+          status.textContent = s.deleted;
+          render();
+        });
+        li.append(text, del);
+        list.append(li);
+      }
+    };
+
+    const flashSaved = (message: string) => {
+      status.textContent = canSave ? message : s.storage;
+    };
+
+    countIn.addEventListener('input', renderRows);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const checked = checkSession({ lift: liftIn.value, date: dateIn.value, sets: readSets() }, today());
+      if (!checked.ok) {
+        setError(checked.error);
+        return;
+      }
+      setError(null);
+      const beat = beatsBest(sessions, checked.session);
+      const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+      sessions = [...sessions, { id, ...checked.session }].slice(-300);
+      persist();
+      showIn.value = checked.session.lift;
+      render();
+      flashSaved(beat ? fill(s.newBest, { lift: liftName(checked.session.lift) }) : s.saved);
+    });
+    showIn.addEventListener('change', () => {
+      status.textContent = '';
+      render();
+    });
+
+    // defaults: today, and the first lift in the list
+    dateIn.max = today();
+    dateIn.value = today();
+    liftIn.value = LIFTS[0];
+    showIn.value = LIFTS[0];
+    renderRows();
+    render();
+  }
+</script>
+
+<style is:global>
+  .il-ll { display: grid; gap: 40px; padding-block: 8px 80px; min-width: 0; }
+  .il-ll__grid { display: grid; gap: 32px; align-items: start; min-width: 0; }
+  .il-ll__form, .il-ll__out { min-width: 0; }
+  .il-ll__out { display: grid; gap: 22px; align-content: start; padding: clamp(22px, 4vw, 40px); background: var(--ink-2); border: 1px solid var(--line); }
+  .il-ll__select {
+    width: 100%; min-height: 54px; padding: 0 2px; border: 0; border-bottom: 2px solid var(--line-2); border-radius: 0;
+    background: transparent; color: var(--chalk); font: 500 1.15rem/1.2 var(--fb);
+  }
+  .il-ll__select option { background: var(--ink-2); color: var(--chalk); }
+  .il-ll__select:hover { border-bottom-color: var(--mute); }
+  .il-ll__date { width: 100%; min-height: 54px; padding: 0 2px; border: 0; border-bottom: 2px solid var(--line-2); border-radius: 0; background: transparent; color: var(--chalk); font: 500 1.15rem/1.2 var(--fb); }
+  .il-ll__rows { display: grid; gap: 14px; }
+  .il-ll__set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .il-ll__set .il-field label { font-size: 12px; }
+  .il-ll__set input {
+    width: 100%; min-height: 48px; padding: 0 2px; border: 0; border-bottom: 2px solid var(--line-2); border-radius: 0;
+    background: transparent; color: var(--chalk); font: 500 1.1rem/1.2 var(--fb);
+  }
+  .il-ll__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .il-ll__status { min-height: 1.5em; font-weight: 600; color: var(--lime); }
+  .il-ll__bests { display: grid; gap: 14px; }
+  .il-ll__bests > div { display: grid; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .il-ll__bests dt { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+  .il-ll__bests dd { margin: 0; font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: clamp(1.4rem, 2.4vw, 1.9rem); line-height: 1.2; color: var(--chalk); }
+  .il-ll__bests dd.is-empty { font-family: var(--fb); font-weight: 500; text-transform: none; font-size: 15px; color: var(--mute); }
+  .il-ll__chart { display: grid; gap: 10px; }
+  .il-ll__svg { width: 100%; height: auto; background: var(--ink); border: 1px solid var(--line); }
+  .il-ll__line { fill: none; stroke: var(--lime); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+  .il-ll__dot { fill: var(--lime); }
+  .il-ll__tick { fill: var(--mute); font-size: 15px; font-family: var(--fb); }
+  .il-ll__list { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .il-ll__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .il-ll__text { display: grid; gap: 2px; min-width: 0; }
+  .il-ll__when { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .il-ll__sum, .il-ll__est { font-size: 14.5px; color: var(--mute); overflow-wrap: anywhere; }
+  .il-ll__del { min-height: 44px; min-width: 44px; padding: 0 14px; }
+  .il-ll__empty { padding: 16px 0; color: var(--mute); }
+  @media (max-width: 420px) {
+    .il-ll__set { grid-template-columns: 1fr; }
+  }
+  @media (min-width: 900px) {
+    .il-ll__grid { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+  }
+</style>
