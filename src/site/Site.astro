@@ -1,4 +1,5 @@
 ---
+import ManageBooking from '../features/manage-booking/Manage.astro';
 import Sessions from '../features/sessions/Sessions.astro';
 import PrivacyCentre from '../features/privacy-centre/PrivacyCentre.astro';
 import MembershipRules from '../features/membership-rules/MembershipRules.astro';
@@ -659,6 +660,7 @@ const split3 = splits['3'];
     <GuestPass lang={lang} />
     <YearInIron lang={lang} />
     <Sessions lang={lang} />
+    <ManageBooking lang={lang} />
     <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
       <header class="il-wrap il-phead">
         <p class="il-kicker" data-rv>{t.missing.kicker}</p>

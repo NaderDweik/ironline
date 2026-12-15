@@ -9,4 +9,5 @@ export const toolLinks: ToolLink[] = [
   { hash: '#/guest-pass', en: 'Guest pass', ar: 'بطاقة ضيف' },
   { hash: '#/year-in-iron', en: 'Year in iron', ar: 'سنتي في الحديد' },
   { hash: '#/sessions', en: 'Skill sessions', ar: 'جلسات المهارات' },
+  { hash: '#/manage', en: 'My session booking', ar: 'حجز الجلسة' },
 ];
