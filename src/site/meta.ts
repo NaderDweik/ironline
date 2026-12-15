@@ -49,6 +49,7 @@ export const meta: DemoMeta = {
       'A staff desk with a safe sign-in and today at a glance',
       'Day board for the team with one-press check-in',
       'A waiting list that books the next person when a place opens',
+      'Reminders for the team to send, written in each guest\'s language',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -81,6 +82,7 @@ export const meta: DemoMeta = {
       'مكتب للفريق بتسجيل دخول آمن وملخص لليوم',
       'لوحة يومية للفريق مع تسجيل الوصول بضغطة',
       'قائمة انتظار تحجز للشخص التالي فور توفر مكان',
+      'رسائل تذكير جاهزة للإرسال بلغة كل ضيف',
     ],
   },
   views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge', 'class-calendar', 'comfort', 'offline', 'privacy', 'membership', 'guest-pass', 'year-in-iron', 'sessions', 'manage', 'desk'],
