@@ -1,0 +1,18 @@
+---
+// Runs before first paint so the page never flashes the wrong theme. Night is the default;
+// light shows only after the visitor picks Light, or System on a device that asks for light.
+// Keep the key and the rules in step with ./logic.ts (this copy cannot import it).
+---
+<script is:inline>
+  (function () {
+    var t = 'dark';
+    try {
+      var v = window.localStorage.getItem('ironline-theme-v1');
+      if (v === 'light') t = 'light';
+      else if (v === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
+    } catch (e) {
+      /* storage or matchMedia unavailable: keep the dark default */
+    }
+    document.documentElement.dataset.ilTheme = t;
+  })();
+</script>

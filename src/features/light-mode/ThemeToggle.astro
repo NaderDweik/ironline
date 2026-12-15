@@ -1,0 +1,132 @@
+---
+// Footer and mobile menu switch: Dark (default), Light, or System (follows the device).
+import { strings } from './strings';
+import { CHOICES } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+---
+<div class="il-theme" role="group" aria-label={s.label} title={s.hint} data-il-theme-group>
+  <span class="il-theme__label" aria-hidden="true">{s.label}</span>
+  {CHOICES.map((c) => (
+    <button type="button" class="il-theme__btn" aria-pressed={c === 'dark' ? 'true' : 'false'} data-il-theme-btn={c}>{s[c]}</button>
+  ))}
+</div>
+
+<script>
+  import { parseStored, resolveTheme, type Choice } from './logic';
+
+  const KEY = 'ironline-theme-v1';
+  const root = document.documentElement;
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-il-theme-btn]'));
+  const mq = window.matchMedia('(prefers-color-scheme: light)');
+  const read = (): Choice | null => {
+    try {
+      return parseStored(window.localStorage.getItem(KEY));
+    } catch {
+      return null;
+    }
+  };
+  let choice: Choice | null = read();
+
+  const apply = () => {
+    root.dataset.ilTheme = resolveTheme(choice, mq.matches);
+    const shown = choice ?? 'dark';
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ilThemeBtn === shown)));
+  };
+  apply();
+
+  // Only the System choice follows the device while the page is open.
+  mq.addEventListener('change', () => {
+    if (choice === 'system') apply();
+  });
+
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      const next = parseStored(b.dataset.ilThemeBtn);
+      if (!next) return;
+      choice = next;
+      try {
+        window.localStorage.setItem(KEY, next);
+      } catch {
+        /* storage unavailable: the choice lasts for this visit only */
+      }
+      apply();
+    }),
+  );
+</script>
+
+<style is:global>
+  .il-theme { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--mute); font-size: 14px; font-weight: 600; }
+  .il-theme__btn {
+    min-height: 44px; min-width: 44px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 99px;
+    background: transparent; color: var(--chalk); font: inherit; cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .il-theme__btn:hover { border-color: var(--chalk); }
+  .il-theme__btn[aria-pressed='true'] { background: var(--chalk); border-color: var(--chalk); color: var(--ink); }
+
+  /* Daylight palette. Only applies when the page sets data-il-theme="light". */
+  html[data-il-theme='light'] body:has(.il) { background: #f2f0ea; }
+  html[data-il-theme='light'] .il {
+    color-scheme: light;
+    --ink: #f2f0ea;
+    --ink-2: #e6e3da;
+    --ink-3: #d9d5ca;
+    --line: rgba(14, 14, 13, 0.14);
+    --line-2: rgba(14, 14, 13, 0.3);
+    --chalk: #0e0e0d;
+    --head-bg: rgba(242, 240, 234, 0.96);
+    --mute: #55544e;
+    --steel: #6b7076;
+    --lime: #3a5a06;
+    --lime-2: #34530a;
+    --orange: #b23d0c;
+  }
+  /* Photo hero and the lime block keep the night palette, as they are dark or fully lime. */
+  html[data-il-theme='light'] .il-hero,
+  html[data-il-theme='light'] .il-cta {
+    color: var(--ink);
+    --ink: #0e0e0d;
+    --ink-2: #161614;
+    --ink-3: #1f1f1c;
+    --line: rgba(242, 240, 234, 0.14);
+    --line-2: rgba(242, 240, 234, 0.26);
+    --chalk: #f2f0ea;
+    --mute: #a4a39b;
+    --steel: #8b9096;
+    --lime: #c8f169;
+    --lime-2: #b3df4c;
+    --orange: #ff5a1f;
+  }
+  html[data-il-theme='light'] .il-hero { color: var(--chalk); }
+  html[data-il-theme='light'] .il-head { background: var(--head-bg); }
+  html[data-il-theme='light'] .il-brandlogo--light { color: #0e0e0d; }
+  /* repeated class names raise specificity above the logo's own scoped rule */
+  html[data-il-theme='light'] .il-brandlogo.il-brandlogo--light .il-brandlogo__word.il-brandlogo__word { --bg: #f2f0ea; --line: #3a5a06; }
+  /* Paper cards (booking list, dashboard panel, macro result, trial ticket) keep their night-theme look:
+     dark text on a pale card, with a thin edge so they stand out from the pale page. */
+  html[data-il-theme='light'] .il-bk,
+  html[data-il-theme='light'] .il-acct__panel,
+  html[data-il-theme='light'] .il-mc__out,
+  html[data-il-theme='light'] .il-ticket {
+    --ink: #0e0e0d;
+    --ink-2: #161614;
+    --ink-3: #1f1f1c;
+    --chalk: #f2f0ea;
+    --mute: #a4a39b;
+    --lime: #c8f169;
+    --orange: #ff5a1f;
+    --steel: #8b9096;
+  }
+  html[data-il-theme='light'] .il-bk,
+  html[data-il-theme='light'] .il-acct__panel,
+  html[data-il-theme='light'] .il-mc__out { background: #fbfaf7; box-shadow: inset 0 0 0 1px rgba(14, 14, 13, 0.18); border-color: transparent; }
+  html[data-il-theme='light'] .il-ticket__main { background: #fbfaf7; }
+  html[data-il-theme='light'] .il-ticket { filter: drop-shadow(0 12px 24px rgba(14, 14, 13, 0.22)); }
+  /* the pressed price toggle sits on a lime thumb, so its label stays dark */
+  html[data-il-theme='light'] .il-toggle__btn[aria-pressed='true'] { color: var(--on-accent); }
+  /* rest days in the split helper use a hatch that was written for the night palette */
+  html[data-il-theme='light'] .il-week__d.is-rest { background: repeating-linear-gradient(-45deg, var(--ink-2) 0 10px, var(--ink-3) 10px 20px); }
+  html[data-il-theme='light'] .il-foot__mark { -webkit-text-stroke-color: rgba(14, 14, 13, 0.22); }
+</style>
