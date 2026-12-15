@@ -31,6 +31,7 @@ export const meta: DemoMeta = {
       'Week planner: one class a day for your goal and training days',
       'Light theme you can switch on or let follow your device; dark stays the default',
       'Lift log: sets, reps, personal bests and a progress line per lift',
+      'Warm-up builder by class and sore areas, with a guided countdown',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -45,12 +46,13 @@ export const meta: DemoMeta = {
       'مخطط أسبوع: حصة واحدة في اليوم حسب هدفك وأيام تدريبك',
       'مظهر فاتح تفعّله بنفسك أو تجعله يتبع جهازك، والمظهر الداكن هو الافتراضي',
       'سجل رفعات: مجموعات وتكرارات وأفضل الأرقام وخط تقدم لكل حركة',
+      'إعداد إحماء حسب الحصة والمناطق المتعبة، مع عدّ تنازلي إرشادي',
     ],
   },
-  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log'],
+  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up'],
   pages: {
-    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner', 'Lift log'],
-    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع', 'سجل الرفعات'],
+    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner', 'Lift log', 'Warm-up builder'],
+    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع', 'سجل الرفعات', 'إعداد الإحماء'],
   },
   palette: [
     { name: { en: 'Iron black', ar: 'أسود الحديد' }, hex: '#0e0e0d' },
