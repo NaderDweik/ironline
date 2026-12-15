@@ -51,6 +51,7 @@ export const meta: DemoMeta = {
       'A waiting list that books the next person when a place opens',
       'Reminders for the team to send, written in each guest\'s language',
       'Guest cards for the team with history and notes',
+      'An activity log of every change at the staff desk',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -85,6 +86,7 @@ export const meta: DemoMeta = {
       'قائمة انتظار تحجز للشخص التالي فور توفر مكان',
       'رسائل تذكير جاهزة للإرسال بلغة كل ضيف',
       'بطاقات الضيوف للفريق مع السجل والملاحظات',
+      'سجل لكل تغيير يتم من مكتب الفريق',
     ],
   },
   views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge', 'class-calendar', 'comfort', 'offline', 'privacy', 'membership', 'guest-pass', 'year-in-iron', 'sessions', 'manage', 'desk'],
