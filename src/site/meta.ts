@@ -27,6 +27,7 @@ export const meta: DemoMeta = {
       'Training split helper',
       'Member dashboard with bookings, streak and macro calculator',
       'One-rep max calculator with plate loader and percentage table',
+      'Workout timer for EMOM, AMRAP and Tabata with beeps',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -37,12 +38,13 @@ export const meta: DemoMeta = {
       'مساعد تقسيم التمارين',
       'لوحة عضو مع الحجوزات والسلسلة وحاسبة الماكروز',
       'حاسبة أقصى تكرار واحد مع محمّل الأوزان وجدول النسب',
+      'مؤقت تمرين لـ EMOM وAMRAP وتاباتا مع تنبيهات صوتية',
     ],
   },
-  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max'],
+  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer'],
   pages: {
-    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max'],
-    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد'],
+    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer'],
+    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين'],
   },
   palette: [
     { name: { en: 'Iron black', ar: 'أسود الحديد' }, hex: '#0e0e0d' },

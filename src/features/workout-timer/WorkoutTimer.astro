@@ -1,0 +1,322 @@
+---
+// View #/workout-timer: EMOM, AMRAP or Tabata on one big clock, with beeps and a screen wake lock.
+import { strings } from './strings';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const modes = ['emom', 'amrap', 'tabata'] as const;
+---
+<section class="il-view il-tm-view" data-view="workout-timer" aria-labelledby="il-h-tm" hidden>
+  <header class="il-wrap il-phead">
+    <p class="il-kicker" data-rv>{s.kicker}</p>
+    <h1 class="il-ptitle" id="il-h-tm" tabindex="-1" data-rv>{s.title}</h1>
+    <p class="il-lede" data-rv>{s.lede}</p>
+  </header>
+
+  <div class="il-wrap il-tm" data-tm>
+    <div class="il-chips il-tm__modes" role="group" aria-label={s.modeLabel} data-rv>
+      {modes.map((m, i) => (
+        <button type="button" class="il-chip" data-tm-mode={m} aria-pressed={i === 0 ? 'true' : 'false'}>{s[m]}</button>
+      ))}
+    </div>
+    <p class="il-rm__note il-tm__hint" data-tm-hint data-rv></p>
+
+    <div class="il-tm__body">
+      <form class="il-form il-tm__form" novalidate data-tm-form data-rv>
+        <div class="il-field" data-tm-f="emom">
+          <label for="il-tm-rounds">{s.rounds}</label>
+          <input id="il-tm-rounds" name="rounds" type="number" inputmode="numeric" min="1" max="60" step="1" value="10" dir="ltr" aria-describedby="il-tm-err" />
+        </div>
+        <div class="il-field" data-tm-f="emom">
+          <label for="il-tm-int">{s.interval}</label>
+          <input id="il-tm-int" name="interval" type="number" inputmode="numeric" min="15" max="600" step="1" value="60" dir="ltr" aria-describedby="il-tm-err" />
+        </div>
+        <div class="il-field" data-tm-f="amrap" hidden>
+          <label for="il-tm-min">{s.minutes}</label>
+          <input id="il-tm-min" name="minutes" type="number" inputmode="numeric" min="1" max="60" step="1" value="10" dir="ltr" aria-describedby="il-tm-err" />
+        </div>
+        <p class="il-rm__err" id="il-tm-err" role="alert" hidden data-tm-err>{s.invalid}</p>
+      </form>
+
+      <section class="il-tm__face" aria-label={s.title}>
+        <p class="il-tm__phase" data-tm-phase aria-live="polite"></p>
+        <p class="il-tm__clock" role="timer" aria-label={s.clock} dir="ltr" data-tm-clock>00:00</p>
+        <div class="il-tm__bar" role="progressbar" aria-label={s.progress} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-tm-bar>
+          <span class="il-tm__fill" data-tm-fill></span>
+        </div>
+        <div class="il-tm__ctrl">
+          <button type="button" class="il-btn il-btn--lime" data-tm-start>{s.start}</button>
+          <button type="button" class="il-btn il-btn--ghost" data-tm-reset>{s.reset}</button>
+        </div>
+        <div class="il-tm__amrap" data-tm-amrap hidden>
+          <button type="button" class="il-btn il-btn--ghost" data-tm-round>{s.roundDone}</button>
+          <p class="il-tm__count">{s.roundsDone}: <span data-tm-n>0</span></p>
+        </div>
+      </section>
+    </div>
+
+    <div class="il-tm__opts" data-rv>
+      <label class="il-tm__check">
+        <input type="checkbox" checked data-tm-beeps />
+        <span>{s.beeps}</span>
+      </label>
+      <p class="il-rm__note" aria-live="polite" data-tm-awake></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { buildSchedule, positionAt, cuesBetween, totalSeconds, TABATA, type Mode, type Settings, type Segment, type Cue } from './logic';
+  import { strings } from './strings';
+
+  const root = document.querySelector<HTMLElement>('[data-tm]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const lang = root.closest('[data-il]')?.getAttribute('data-lang') === 'ar' ? 'ar' : 'en';
+    const s = strings[lang];
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel);
+    const qa = <T extends Element>(sel: string) => Array.from(root.querySelectorAll<T>(sel));
+    const fill = (text: string, vars: Record<string, string | number>) =>
+      text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+
+    const form = q<HTMLFormElement>('[data-tm-form]');
+    const roundsIn = q<HTMLInputElement>('#il-tm-rounds');
+    const intervalIn = q<HTMLInputElement>('#il-tm-int');
+    const minutesIn = q<HTMLInputElement>('#il-tm-min');
+    const err = q<HTMLElement>('[data-tm-err]');
+    const hint = q<HTMLElement>('[data-tm-hint]');
+    const phase = q<HTMLElement>('[data-tm-phase]');
+    const clock = q<HTMLElement>('[data-tm-clock]');
+    const bar = q<HTMLElement>('[data-tm-bar]');
+    const fillEl = q<HTMLElement>('[data-tm-fill]');
+    const startBtn = q<HTMLButtonElement>('[data-tm-start]');
+    const resetBtn = q<HTMLButtonElement>('[data-tm-reset]');
+    const amrap = q<HTMLElement>('[data-tm-amrap]');
+    const roundBtn = q<HTMLButtonElement>('[data-tm-round]');
+    const countEl = q<HTMLElement>('[data-tm-n]');
+    const beepsIn = q<HTMLInputElement>('[data-tm-beeps]');
+    const awakeEl = q<HTMLElement>('[data-tm-awake]');
+    if (!form || !roundsIn || !intervalIn || !minutesIn || !err || !hint || !phase || !clock || !bar || !fillEl ||
+        !startBtn || !resetBtn || !amrap || !roundBtn || !countEl || !beepsIn || !awakeEl) return;
+
+    const hints: Record<Mode, string> = { emom: s.hintEmom, amrap: s.hintAmrap, tabata: s.hintTabata };
+    let mode: Mode = 'emom';
+    let schedule: Segment[] = [];
+    let base = 0; // ms already run before the current run started
+    let runStart = 0; // performance.now() when the current run started
+    let running = false;
+    let lastSec = 0; // workout seconds at the last cue check
+    let amrapRounds = 0;
+    let timer: number | undefined;
+    let audio: AudioContext | null = null;
+    let lock: WakeLockSentinel | null = null;
+
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const fmt = (sec: number) => {
+      const n = Math.max(0, Math.ceil(sec));
+      return `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
+    };
+    const total = () => totalSeconds(schedule);
+    const elapsed = () => (base + (running ? performance.now() - runStart : 0)) / 1000;
+
+    const readSettings = (): Settings => ({
+      mode,
+      rounds: mode === 'tabata' ? TABATA.rounds : Number(roundsIn.value),
+      intervalSec: Number(intervalIn.value),
+      minutes: Number(minutesIn.value),
+    });
+
+    /* Sound: one short tone per cue. The audio context is created on the Start click so browsers allow it. */
+    const ensureAudio = () => {
+      try {
+        const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!audio && Ctor) audio = new Ctor();
+        if (audio?.state === 'suspended') void audio.resume();
+      } catch {
+        audio = null;
+      }
+    };
+    const beep = (kind: Cue['kind']) => {
+      if (!audio || !beepsIn.checked) return;
+      const [freq, ms] = kind === 'tick' ? [880, 90] : kind === 'change' ? [1320, 350] : [1760, 700];
+      try {
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.25;
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        const t = audio.currentTime;
+        osc.start(t);
+        osc.stop(t + ms / 1000);
+      } catch {
+        /* audio unavailable */
+      }
+    };
+
+    /* Keep the screen awake while running. Browsers release the lock when the tab is hidden, so re-ask when it returns. */
+    const keepAwake = async (on: boolean) => {
+      try {
+        if (on && 'wakeLock' in navigator) {
+          if (!lock && document.visibilityState === 'visible') {
+            lock = await navigator.wakeLock.request('screen');
+            lock.addEventListener('release', () => (lock = null));
+          }
+        } else if (!on) {
+          await lock?.release();
+          lock = null;
+        }
+      } catch {
+        lock = null;
+      }
+      awakeEl.textContent = running ? (lock ? s.awakeOn : s.awakeOff) : '';
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (running && document.visibilityState === 'visible') void keepAwake(true);
+    });
+
+    const render = () => {
+      const n = total();
+      const e = elapsed();
+      const pos = schedule.length ? positionAt(schedule, e) : null;
+      const seg = pos && !pos.done ? schedule[pos.index] : null;
+      clock.textContent = pos ? fmt(pos.done ? 0 : pos.left) : '00:00';
+      if (!schedule.length) phase.textContent = '';
+      else if (pos?.done) phase.textContent = s.finished;
+      else if (seg) {
+        const label = seg.kind === 'work' ? s.work : s.rest;
+        phase.textContent = mode === 'amrap' ? label : `${label} · ${fill(s.roundOf, { n: seg.round, total: seg.rounds })}`;
+      }
+      const pct = n > 0 ? Math.min(100, (e / n) * 100) : 0;
+      fillEl.style.transform = `scaleX(${pct / 100})`;
+      bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+      countEl.textContent = String(amrapRounds);
+    };
+
+    const finished = () => schedule.length > 0 && elapsed() >= total();
+
+    const setButtons = () => {
+      if (running) startBtn.textContent = s.pause;
+      else if (finished()) startBtn.textContent = s.again;
+      else if (elapsed() > 0) startBtn.textContent = s.resume;
+      else startBtn.textContent = s.start;
+    };
+
+    const stopRun = () => {
+      if (running) base += performance.now() - runStart;
+      running = false;
+      if (timer !== undefined) clearInterval(timer);
+      timer = undefined;
+      void keepAwake(false);
+    };
+
+    const tick = () => {
+      if (!running) return;
+      const now = elapsed();
+      for (const cue of cuesBetween(schedule, lastSec, now)) beep(cue.kind);
+      lastSec = now;
+      if (finished()) {
+        stopRun();
+        base = total() * 1000;
+        setButtons();
+      }
+      render();
+    };
+
+    /* Rebuild the plan from the inputs. Any change stops a run, so the numbers always match the clock. */
+    const refreshPlan = () => {
+      stopRun();
+      base = 0;
+      amrapRounds = 0;
+      const plan = buildSchedule(readSettings());
+      schedule = plan ?? [];
+      err.hidden = plan !== null;
+      setButtons();
+      render();
+    };
+
+    const start = () => {
+      if (running) {
+        stopRun();
+        setButtons();
+        render();
+        return;
+      }
+      if (finished()) {
+        base = 0;
+        amrapRounds = 0;
+      }
+      if (!schedule.length) {
+        err.hidden = false;
+        return;
+      }
+      ensureAudio();
+      running = true;
+      runStart = performance.now();
+      lastSec = elapsed();
+      timer = window.setInterval(tick, 100);
+      void keepAwake(true);
+      setButtons();
+      render();
+    };
+
+    const reset = () => {
+      refreshPlan();
+    };
+
+    qa<HTMLButtonElement>('[data-tm-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.tmMode as Mode;
+        qa('[data-tm-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        qa<HTMLElement>('[data-tm-f]').forEach((f) => (f.hidden = f.dataset.tmF !== mode));
+        amrap.hidden = mode !== 'amrap';
+        hint.textContent = hints[mode];
+        refreshPlan();
+      });
+    });
+    form.addEventListener('input', refreshPlan);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    startBtn.addEventListener('click', start);
+    resetBtn.addEventListener('click', reset);
+    roundBtn.addEventListener('click', () => {
+      amrapRounds += 1;
+      render();
+    });
+    hint.textContent = hints[mode];
+    refreshPlan();
+  }
+</script>
+
+<style is:global>
+  .il-tm { display: grid; gap: 36px; padding-block: 8px 80px; min-width: 0; }
+  .il-tm__modes { margin-top: 4px; }
+  .il-tm__hint { min-height: 1.6em; }
+  .il-tm__body { display: grid; gap: 32px; align-items: start; min-width: 0; }
+  .il-tm__form { min-width: 0; }
+  .il-tm__face {
+    display: grid; gap: 22px; justify-items: start; min-width: 0;
+    padding: clamp(22px, 4vw, 40px); background: var(--ink-2); border: 1px solid var(--line);
+  }
+  .il-tm__phase { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); min-height: 1.4em; }
+  .il:lang(ar) .il-tm__phase { letter-spacing: 0; font-size: 15px; }
+  .il-tm__clock {
+    font-family: var(--fd); font-weight: var(--fdw); font-variant-numeric: tabular-nums;
+    font-size: clamp(5rem, 22vw, 11rem); line-height: 0.9; color: var(--lime); margin: 0;
+  }
+  .il-tm__bar { width: 100%; height: 10px; background: var(--ink-3); overflow: hidden; }
+  .il-tm__fill { display: block; width: 100%; height: 100%; background: var(--lime); transform-origin: left center; transform: scaleX(0); }
+  [dir='rtl'] .il-tm__fill { transform-origin: right center; }
+  .il-tm__ctrl { display: flex; flex-wrap: wrap; gap: 12px; }
+  .il-tm__ctrl .il-btn, .il-tm__amrap .il-btn { min-width: 150px; }
+  .il-tm__amrap { display: grid; gap: 12px; justify-items: start; }
+  .il-tm__count { font-size: 15px; color: var(--mute); }
+  .il-tm__count span { color: var(--chalk); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .il-tm__opts { display: grid; gap: 12px; justify-items: start; }
+  .il-tm__check { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; cursor: pointer; }
+  .il-tm__check input { width: 22px; height: 22px; accent-color: var(--lime); margin: 0; }
+  .il-tm__form input[type='number'] { max-width: 100%; }
+  @media (min-width: 900px) {
+    .il-tm__body { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  }
+</style>
