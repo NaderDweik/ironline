@@ -28,6 +28,7 @@ export const meta: DemoMeta = {
       'Member dashboard with bookings, streak and macro calculator',
       'One-rep max calculator with plate loader and percentage table',
       'Workout timer for EMOM, AMRAP and Tabata with beeps',
+      'Week planner: one class a day for your goal and training days',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -39,12 +40,13 @@ export const meta: DemoMeta = {
       'لوحة عضو مع الحجوزات والسلسلة وحاسبة الماكروز',
       'حاسبة أقصى تكرار واحد مع محمّل الأوزان وجدول النسب',
       'مؤقت تمرين لـ EMOM وAMRAP وتاباتا مع تنبيهات صوتية',
+      'مخطط أسبوع: حصة واحدة في اليوم حسب هدفك وأيام تدريبك',
     ],
   },
-  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer'],
+  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner'],
   pages: {
-    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer'],
-    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين'],
+    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner'],
+    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع'],
   },
   palette: [
     { name: { en: 'Iron black', ar: 'أسود الحديد' }, hex: '#0e0e0d' },
