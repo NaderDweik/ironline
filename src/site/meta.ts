@@ -29,6 +29,7 @@ export const meta: DemoMeta = {
       'One-rep max calculator with plate loader and percentage table',
       'Workout timer for EMOM, AMRAP and Tabata with beeps',
       'Week planner: one class a day for your goal and training days',
+      'Light theme you can switch on or let follow your device; dark stays the default',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -41,6 +42,7 @@ export const meta: DemoMeta = {
       'حاسبة أقصى تكرار واحد مع محمّل الأوزان وجدول النسب',
       'مؤقت تمرين لـ EMOM وAMRAP وتاباتا مع تنبيهات صوتية',
       'مخطط أسبوع: حصة واحدة في اليوم حسب هدفك وأيام تدريبك',
+      'مظهر فاتح تفعّله بنفسك أو تجعله يتبع جهازك، والمظهر الداكن هو الافتراضي',
     ],
   },
   views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner'],
