@@ -1,6 +1,7 @@
 ---
 import { content } from './content';
 import Macros from './Macros.astro';
+import { strings as liftLog } from '../features/lift-log/strings';
 
 interface Props { lang: 'en' | 'ar'; }
 const { lang } = Astro.props;
@@ -46,6 +47,7 @@ const A = t.account;
         <ul class="il-bk__list" data-il-acct-list></ul>
         <p class="il-bk__empty" data-il-acct-empty>{A.empty}</p>
         <a class="il-btn il-btn--ghost il-acct__browse" href="#/classes">{A.browse}</a>
+        <a class="il-btn il-btn--ghost il-acct__browse" href="#/lift-log">{liftLog[lang].link}</a>
       </aside>
     </div>
 

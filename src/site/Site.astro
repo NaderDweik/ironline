@@ -26,6 +26,8 @@ import WorkoutTimer from '../features/workout-timer/WorkoutTimer.astro';
 import { strings as timer } from '../features/workout-timer/strings';
 import WeekPlanner from '../features/week-planner/WeekPlanner.astro';
 import ThemeInit from '../features/light-mode/ThemeInit.astro';
+import LiftLog from '../features/lift-log/LiftLog.astro';
+import { strings as lifts } from '../features/lift-log/strings';
 import ThemeToggle from '../features/light-mode/ThemeToggle.astro';
 import { strings as planner } from '../features/week-planner/strings';
 
@@ -613,6 +615,7 @@ const split3 = splits['3'];
     <OneRepMax lang={lang} />
     <WorkoutTimer lang={lang} />
     <WeekPlanner lang={lang} />
+    <LiftLog lang={lang} />
 
     <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
       <header class="il-wrap il-phead">
@@ -665,6 +668,7 @@ const split3 = splits['3'];
             <li><a href="#/one-rep-max">{oneRm[lang].footer}</a></li>
             <li><a href="#/workout-timer">{timer[lang].footer}</a></li>
             <li><a href="#/week-planner">{planner[lang].footer}</a></li>
+            <li><a href="#/lift-log">{lifts[lang].footer}</a></li>
           </ul>
         </div>
       </div>
