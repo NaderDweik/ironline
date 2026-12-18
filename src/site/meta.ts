@@ -30,6 +30,7 @@ export const meta: DemoMeta = {
       'Workout timer for EMOM, AMRAP and Tabata with beeps',
       'Week planner: one class a day for your goal and training days',
       'Light theme you can switch on or let follow your device; dark stays the default',
+      'Lift log: sets, reps, personal bests and a progress line per lift',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -43,12 +44,13 @@ export const meta: DemoMeta = {
       'مؤقت تمرين لـ EMOM وAMRAP وتاباتا مع تنبيهات صوتية',
       'مخطط أسبوع: حصة واحدة في اليوم حسب هدفك وأيام تدريبك',
       'مظهر فاتح تفعّله بنفسك أو تجعله يتبع جهازك، والمظهر الداكن هو الافتراضي',
+      'سجل رفعات: مجموعات وتكرارات وأفضل الأرقام وخط تقدم لكل حركة',
     ],
   },
-  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner'],
+  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log'],
   pages: {
-    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner'],
-    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع'],
+    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner', 'Lift log'],
+    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع', 'سجل الرفعات'],
   },
   palette: [
     { name: { en: 'Iron black', ar: 'أسود الحديد' }, hex: '#0e0e0d' },
