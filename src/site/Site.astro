@@ -28,6 +28,8 @@ import WeekPlanner from '../features/week-planner/WeekPlanner.astro';
 import ThemeInit from '../features/light-mode/ThemeInit.astro';
 import LiftLog from '../features/lift-log/LiftLog.astro';
 import { strings as lifts } from '../features/lift-log/strings';
+import WarmupBuilder from '../features/warmup-builder/WarmupBuilder.astro';
+import { strings as warm } from '../features/warmup-builder/strings';
 import ThemeToggle from '../features/light-mode/ThemeToggle.astro';
 import { strings as planner } from '../features/week-planner/strings';
 
@@ -255,6 +257,7 @@ const split3 = splits['3'];
           <a class="il-chip" href="#/one-rep-max">{oneRm[lang].link}</a>
           <a class="il-chip" href="#/workout-timer">{timer[lang].link}</a>
           <a class="il-chip" href="#/week-planner">{planner[lang].link}</a>
+          <a class="il-chip" href="#/warm-up">{warm[lang].link}</a>
         </nav>
       </header>
 
@@ -616,6 +619,7 @@ const split3 = splits['3'];
     <WorkoutTimer lang={lang} />
     <WeekPlanner lang={lang} />
     <LiftLog lang={lang} />
+    <WarmupBuilder lang={lang} />
 
     <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
       <header class="il-wrap il-phead">
@@ -669,6 +673,7 @@ const split3 = splits['3'];
             <li><a href="#/workout-timer">{timer[lang].footer}</a></li>
             <li><a href="#/week-planner">{planner[lang].footer}</a></li>
             <li><a href="#/lift-log">{lifts[lang].footer}</a></li>
+            <li><a href="#/warm-up">{warm[lang].footer}</a></li>
           </ul>
         </div>
       </div>

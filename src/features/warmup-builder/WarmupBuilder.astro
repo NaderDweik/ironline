@@ -1,0 +1,283 @@
+---
+// View #/warm-up: pick a class and sore areas, get a warm-up, then follow a guided countdown.
+import { content } from '../../site/content';
+import { strings } from './strings';
+import { DISCIPLINES, AREAS } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const c = content[lang];
+---
+<section class="il-view il-wu-view" data-view="warm-up" aria-labelledby="il-h-wu" hidden>
+  <header class="il-wrap il-phead">
+    <p class="il-kicker" data-rv>{s.kicker}</p>
+    <h1 class="il-ptitle" id="il-h-wu" tabindex="-1" data-rv>{s.title}</h1>
+    <p class="il-lede" data-rv>{s.lede}</p>
+  </header>
+
+  <div class="il-wrap il-wu" data-wu>
+    <div class="il-wu__grid">
+      <form class="il-form il-wu__form" novalidate data-wu-form data-rv>
+        <div class="il-field">
+          <label for="il-wu-class">{s.classLabel}</label>
+          <select id="il-wu-class" name="discipline" class="il-wu__select" data-wu-class>
+            {DISCIPLINES.map((d) => <option value={d}>{c.classes.disciplines[d]}</option>)}
+          </select>
+        </div>
+        <fieldset class="il-field il-field--set">
+          <legend>{s.areaLabel}</legend>
+          <div class="il-chips il-wu__opts">
+            {AREAS.map((a) => (
+              <label class="il-chip il-wu__opt">
+                <input type="checkbox" name="sore" value={a} data-wu-area />
+                <span>{s.areaNames[a]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset class="il-field il-field--set">
+          <legend>{s.lengthLabel}</legend>
+          <div class="il-chips il-wu__opts">
+            <label class="il-chip il-wu__opt">
+              <input type="radio" name="length" value="short" checked data-wu-len />
+              <span>{s.short}</span>
+            </label>
+            <label class="il-chip il-wu__opt">
+              <input type="radio" name="length" value="full" data-wu-len />
+              <span>{s.full}</span>
+            </label>
+          </div>
+        </fieldset>
+        <p class="il-rm__note" data-wu-total></p>
+      </form>
+
+      <section class="il-wu__out" aria-labelledby="il-h-wu-steps">
+        <h2 class="il-rm__h" id="il-h-wu-steps" tabindex="-1">{s.yourWarmUp}</h2>
+        <ol class="il-wu__steps" data-wu-steps></ol>
+
+        <div class="il-wu__run" data-wu-run>
+          <p class="il-wu__phase" aria-live="polite" data-wu-phase></p>
+          <p class="il-wu__name" aria-live="polite" data-wu-name></p>
+          <p class="il-wu__clock" role="timer" aria-label={s.clock} dir="ltr" data-wu-clock>00:00</p>
+          <div class="il-tm__bar il-wu__bar" role="progressbar" aria-label={s.kicker} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-wu-bar>
+            <span class="il-tm__fill" data-wu-fill></span>
+          </div>
+          <div class="il-wu__ctrl">
+            <button type="button" class="il-btn il-btn--lime" data-wu-start>{s.start}</button>
+            <button type="button" class="il-btn il-btn--ghost" data-wu-next>{s.next}</button>
+          </div>
+        </div>
+        <p class="il-rm__note il-wu__safety">{s.safety}</p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { buildWarmup, totalSeconds, positionAt, type Discipline, type Area, type Step } from './logic';
+  import { strings } from './strings';
+
+  const root = document.querySelector<HTMLElement>('[data-wu]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const lang = root.closest('[data-il]')?.getAttribute('data-lang') === 'ar' ? 'ar' : 'en';
+    const s = strings[lang];
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel);
+    const qa = <T extends Element>(sel: string) => Array.from(root.querySelectorAll<T>(sel));
+    const fill = (text: string, vars: Record<string, string | number>) =>
+      text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+
+    const classIn = q<HTMLSelectElement>('[data-wu-class]');
+    const totalEl = q<HTMLElement>('[data-wu-total]');
+    const stepsEl = q<HTMLElement>('[data-wu-steps]');
+    const phaseEl = q<HTMLElement>('[data-wu-phase]');
+    const nameEl = q<HTMLElement>('[data-wu-name]');
+    const clockEl = q<HTMLElement>('[data-wu-clock]');
+    const barEl = q<HTMLElement>('[data-wu-bar]');
+    const fillEl = q<HTMLElement>('[data-wu-fill]');
+    const startBtn = q<HTMLButtonElement>('[data-wu-start]');
+    const nextBtn = q<HTMLButtonElement>('[data-wu-next]');
+    if (!classIn || !totalEl || !stepsEl || !phaseEl || !nameEl || !clockEl || !barEl || !fillEl || !startBtn || !nextBtn) return;
+
+    let steps: Step[] = [];
+    let base = 0; // ms already run before the current run
+    let runStart = 0; // performance.now() when the current run began
+    let running = false;
+    let timer: number | undefined;
+    let lastIndex = -1;
+
+    const elapsed = () => (base + (running ? performance.now() - runStart : 0)) / 1000;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const fmt = (sec: number) => {
+      const n = Math.max(0, Math.ceil(sec));
+      return `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
+    };
+    const name = (step: Step) => (s.ex as Record<string, string>)[step.id] ?? step.id;
+    const phaseOf = (step: Step) => {
+      const label = s.phases[step.phase];
+      return step.area ? `${label}: ${s.areaNames[step.area]}` : label;
+    };
+
+    const selectedAreas = () => qa<HTMLInputElement>('[data-wu-area]').filter((i) => i.checked).map((i) => i.value as Area);
+    const selectedLength = () => (q<HTMLInputElement>('[data-wu-len]:checked')?.value === 'full' ? 'full' : 'short');
+
+    /* The list of steps: shown before the countdown starts, rebuilt whenever the choices change. */
+    const renderPlan = () => {
+      stopRun();
+      const plan = buildWarmup(classIn.value as Discipline, selectedAreas(), selectedLength() === 'full');
+      steps = plan ?? [];
+      base = 0;
+      lastIndex = -1;
+      stepsEl.replaceChildren();
+      steps.forEach((step, i) => {
+        const li = document.createElement('li');
+        li.className = 'il-wu__step';
+        li.dataset.wuStep = String(i);
+        const label = document.createElement('p');
+        label.className = 'il-wu__label';
+        label.textContent = phaseOf(step);
+        const what = document.createElement('p');
+        what.className = 'il-wu__what';
+        what.textContent = name(step);
+        const secs = document.createElement('p');
+        secs.className = 'il-wu__secs';
+        secs.textContent = `${step.seconds} ${s.sec}`;
+        li.append(label, what, secs);
+        stepsEl.append(li);
+      });
+      totalEl.textContent = fill(s.total, { min: Math.round(totalSeconds(steps) / 60) });
+      if (selectedLength() === 'short' && selectedAreas().length > 2) totalEl.textContent += ` ${s.areaCap}`;
+      showPosition();
+    };
+
+    /* Show where the countdown is: highlight the step, update the clock and the bar. */
+    const showPosition = () => {
+      const total = totalSeconds(steps);
+      const e = elapsed();
+      if (steps.length === 0) {
+        clockEl.textContent = '00:00';
+        phaseEl.textContent = '';
+        nameEl.textContent = '';
+        fillEl.style.transform = 'scaleX(0)';
+        return;
+      }
+      const pos = positionAt(steps, e);
+      const done = pos.done || e >= total;
+      clockEl.textContent = fmt(done ? 0 : pos.left);
+      const pct = total > 0 ? Math.min(100, (e / total) * 100) : 0;
+      fillEl.style.transform = `scaleX(${pct / 100})`;
+      barEl.setAttribute('aria-valuenow', String(Math.round(pct)));
+      qa<HTMLElement>('[data-wu-step]').forEach((li) => {
+        li.classList.toggle('is-current', !done && Number(li.dataset.wuStep) === pos.index);
+        li.classList.toggle('is-done', done || Number(li.dataset.wuStep) < pos.index);
+      });
+      if (done) {
+        phaseEl.textContent = s.done;
+        nameEl.textContent = '';
+      } else {
+        const step = steps[pos.index];
+        if (pos.index !== lastIndex) {
+          lastIndex = pos.index;
+          phaseEl.textContent = fill(s.stepOf, { n: pos.index + 1, total: steps.length });
+          nameEl.textContent = `${phaseOf(step)}. ${name(step)}`;
+        }
+      }
+      startBtn.textContent = running ? s.pause : elapsed() > 0 && !done ? s.resume : done ? s.again : s.start;
+    };
+
+    const stopRun = () => {
+      if (running) base += performance.now() - runStart;
+      running = false;
+      if (timer !== undefined) window.clearInterval(timer);
+      timer = undefined;
+    };
+
+    const tick = () => {
+      if (elapsed() >= totalSeconds(steps)) {
+        base = totalSeconds(steps) * 1000;
+        stopRun();
+      }
+      showPosition();
+    };
+
+    const start = () => {
+      if (running) {
+        stopRun();
+        showPosition();
+        return;
+      }
+      if (steps.length === 0) return;
+      if (elapsed() >= totalSeconds(steps)) {
+        base = 0;
+        lastIndex = -1;
+      }
+      running = true;
+      runStart = performance.now();
+      timer = window.setInterval(tick, 250);
+      showPosition();
+    };
+
+    /* Skip to the next step: move the clock to the start of the next one. */
+    const nextStep = () => {
+      const pos = positionAt(steps, elapsed());
+      if (steps.length === 0 || pos.done) return;
+      let boundary = 0;
+      for (let i = 0; i <= pos.index; i++) boundary += steps[i].seconds;
+      const target = boundary * 1000;
+      if (running) runStart = performance.now() - (target - base);
+      else base = target;
+      showPosition();
+    };
+
+    classIn.addEventListener('change', renderPlan);
+    qa('[data-wu-area]').forEach((i) => i.addEventListener('change', renderPlan));
+    qa('[data-wu-len]').forEach((i) => i.addEventListener('change', renderPlan));
+    startBtn.addEventListener('click', start);
+    nextBtn.addEventListener('click', nextStep);
+    root.querySelector('form')?.addEventListener('submit', (e) => e.preventDefault());
+    renderPlan();
+  }
+</script>
+
+<style is:global>
+  .il-wu { display: grid; gap: 40px; padding-block: 8px 80px; min-width: 0; }
+  .il-wu__grid { display: grid; gap: 32px; align-items: start; min-width: 0; }
+  .il-wu__form, .il-wu__out { min-width: 0; }
+  .il-wu__out { display: grid; gap: 22px; align-content: start; padding: clamp(22px, 4vw, 40px); background: var(--ink-2); border: 1px solid var(--line); }
+  .il-wu__select {
+    width: 100%; min-height: 54px; padding: 0 2px; border: 0; border-bottom: 2px solid var(--line-2); border-radius: 0;
+    background: transparent; color: var(--chalk); font: 500 1.15rem/1.2 var(--fb);
+  }
+  .il-wu__select option { background: var(--ink-2); color: var(--chalk); }
+  .il-wu__select:hover { border-bottom-color: var(--mute); }
+  .il-wu__opts { gap: 10px; }
+  .il-wu__opt { position: relative; cursor: pointer; }
+  .il-wu__opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  .il-wu__opt:has(input:checked) { background: var(--chalk); border-color: var(--chalk); color: var(--ink); }
+  .il-wu__opt:has(input:focus-visible) { outline: 3px solid var(--lime); outline-offset: 3px; }
+  /* chips are labels, so override the shared .il-field label rule (uppercase, no padding) */
+  .il-wu__opts .il-wu__opt { padding: 0 18px; font-size: 14.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--chalk); }
+  .il:lang(ar) .il-wu__opts .il-wu__opt { font-size: 15px; }
+  .il-wu__steps { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .il-wu__step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); transition: color 0.2s ease; }
+  .il-wu__label { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+  .il:lang(ar) .il-wu__label { letter-spacing: 0; font-size: 14px; }
+  .il-wu__what { font-weight: 600; line-height: 1.4; min-width: 0; }
+  .il-wu__secs { font-variant-numeric: tabular-nums; color: var(--mute); font-size: 14px; align-self: start; }
+  .il-wu__step.is-current { color: var(--lime); }
+  .il-wu__step.is-current .il-wu__label { color: var(--lime); }
+  .il-wu__step.is-done { opacity: 0.55; }
+  .il-wu__run { display: grid; gap: 12px; justify-items: start; padding-top: 8px; }
+  .il-wu__phase { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); min-height: 1.4em; }
+  .il:lang(ar) .il-wu__phase { letter-spacing: 0; font-size: 15px; }
+  .il-wu__name { font-weight: 600; min-height: 1.5em; }
+  .il-wu__clock { font-family: var(--fd); font-weight: var(--fdw); font-variant-numeric: tabular-nums; font-size: clamp(4rem, 14vw, 7rem); line-height: 0.9; color: var(--lime); margin: 0; }
+  .il-wu__bar { width: 100%; }
+  .il-wu__ctrl { display: flex; flex-wrap: wrap; gap: 12px; }
+  .il-wu__ctrl .il-btn { min-width: 150px; }
+  .il-wu__safety { color: var(--mute); }
+  @media (min-width: 900px) {
+    .il-wu__grid { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+  }
+</style>
