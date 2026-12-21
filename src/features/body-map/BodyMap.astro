@@ -1,0 +1,218 @@
+---
+// View #/body-map: tap a muscle on the figure (or pick it from the list) to see the classes that train it and gentle exercises.
+import { content } from '../../site/content';
+import { strings } from './strings';
+import { MUSCLES, SIDES } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+
+const MIRROR = 'matrix(-1 0 0 1 200 0)';
+/* Figure shapes on a 200 x 410 grid. Left-half shapes are mirrored for the right side. */
+interface Zone { m: (typeof MUSCLES)[number]; d: string; mirror?: boolean; }
+const FRONT: Zone[] = [
+  { m: 'chest', d: 'M74 96 Q100 88 126 96 L124 134 Q100 142 76 134 Z' },
+  { m: 'core', d: 'M80 142 L120 142 L118 206 Q100 212 82 206 Z' },
+  { m: 'shoulders', d: 'M51 88 a13 12 0 1 0 26 0 a13 12 0 1 0 -26 0 Z' },
+  { m: 'shoulders', d: 'M51 88 a13 12 0 1 0 26 0 a13 12 0 1 0 -26 0 Z', mirror: true },
+  { m: 'arms', d: 'M60 116 L46 196 L36 258 L50 262 L62 200 L76 118 Z' },
+  { m: 'arms', d: 'M60 116 L46 196 L36 258 L50 262 L62 200 L76 118 Z', mirror: true },
+  { m: 'quads', d: 'M68 214 L60 330 L84 330 L98 218 Z' },
+  { m: 'quads', d: 'M68 214 L60 330 L84 330 L98 218 Z', mirror: true },
+  { m: 'calves', d: 'M62 338 L62 400 L84 400 L86 338 Z' },
+  { m: 'calves', d: 'M62 338 L62 400 L84 400 L86 338 Z', mirror: true },
+];
+const BACK: Zone[] = [
+  { m: 'back', d: 'M74 92 Q100 86 126 92 L128 150 Q100 160 72 150 Z' },
+  { m: 'back', d: 'M72 150 L64 204 L84 208 L84 150 Z' },
+  { m: 'back', d: 'M72 150 L64 204 L84 208 L84 150 Z', mirror: true },
+  { m: 'glutes', d: 'M68 210 Q100 218 132 210 L136 252 Q100 266 64 252 Z' },
+  { m: 'hamstrings', d: 'M66 262 L60 334 L84 334 L94 262 Z' },
+  { m: 'hamstrings', d: 'M66 262 L60 334 L84 334 L94 262 Z', mirror: true },
+  { m: 'shoulders', d: 'M51 88 a13 12 0 1 0 26 0 a13 12 0 1 0 -26 0 Z' },
+  { m: 'shoulders', d: 'M51 88 a13 12 0 1 0 26 0 a13 12 0 1 0 -26 0 Z', mirror: true },
+  { m: 'arms', d: 'M60 116 L46 196 L36 258 L50 262 L62 200 L76 118 Z' },
+  { m: 'arms', d: 'M60 116 L46 196 L36 258 L50 262 L62 200 L76 118 Z', mirror: true },
+  { m: 'calves', d: 'M62 338 L62 400 L84 400 L86 338 Z' },
+  { m: 'calves', d: 'M62 338 L62 400 L84 400 L86 338 Z', mirror: true },
+];
+const FACES: Record<'front' | 'back', Zone[]> = { front: FRONT, back: BACK };
+/* A plain silhouette under the zones. */
+const BODY = [
+  'M76 40 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z',
+  'M92 60 L108 60 L110 76 L90 76 Z',
+  'M74 74 Q100 66 126 74 L136 100 L134 206 Q100 216 66 206 L64 100 Z',
+  'M64 100 L46 200 L34 262 L48 266 L60 206 L76 112 Z',
+  'M136 100 L154 200 L166 262 L152 266 L140 206 L124 112 Z',
+  'M66 206 L58 340 L62 404 L84 404 L90 340 L100 218 Z',
+  'M134 206 L142 340 L138 404 L116 404 L110 340 L100 218 Z',
+];
+---
+<section class="il-view il-bm-view" data-view="body-map" aria-labelledby="il-h-bm" hidden>
+  <header class="il-wrap il-phead">
+    <p class="il-kicker" data-rv>{s.kicker}</p>
+    <h1 class="il-ptitle" id="il-h-bm" tabindex="-1" data-rv>{s.title}</h1>
+    <p class="il-lede" data-rv>{s.lede}</p>
+  </header>
+
+  <div class="il-wrap il-bm" data-bm>
+    <div class="il-bm__grid">
+      <div class="il-bm__fig" data-rv>
+        <div class="il-chips il-bm__sides" role="group" aria-label={s.sideLabel}>
+          {SIDES.map((side) => (
+            <button type="button" class="il-chip il-bm__side" aria-pressed={side === 'front' ? 'true' : 'false'} data-bm-side={side}>
+              {s[side]}
+            </button>
+          ))}
+        </div>
+        <svg class="il-bm__svg" viewBox="0 0 200 410" aria-hidden="true" focusable="false" data-bm-svg>
+          <g class="il-bm__body">
+            {BODY.map((d) => <path d={d} />)}
+          </g>
+          {SIDES.map((side) => (
+            <g class:list={['il-bm__face', side === 'front' && 'is-on']} data-bm-face={side}>
+              {FACES[side].map((z) => (
+                <path class="il-bm__zone" d={z.d} transform={z.mirror ? MIRROR : undefined} data-bm-zone={z.m} />
+              ))}
+            </g>
+          ))}
+        </svg>
+      </div>
+
+      <div class="il-bm__panel" data-rv>
+        <ul class="il-chips il-bm__list" aria-label={s.listLabel}>
+          {MUSCLES.map((m) => (
+            <li>
+              <button type="button" class="il-chip il-bm__pick" aria-pressed="false" data-bm-muscle={m}>{s.muscles[m]}</button>
+            </li>
+          ))}
+        </ul>
+
+        <section class="il-bm__out" aria-labelledby="il-h-bm-out">
+          <h2 class="il-rm__h" id="il-h-bm-out" tabindex="-1" data-bm-title aria-live="polite">{s.pick}</h2>
+          <div data-bm-result hidden>
+            <h3 class="il-bm__sub">{s.classesTitle}</h3>
+            <p class="il-rm__note">{s.classesNote}</p>
+            <ul class="il-bm__classes" data-bm-classes></ul>
+            <p class="il-rm__note" data-bm-none hidden>{s.noClasses}</p>
+            <h3 class="il-bm__sub">{s.exercisesTitle}</h3>
+            <ul class="il-bm__exercises" data-bm-exercises></ul>
+          </div>
+        </section>
+        <p class="il-rm__note il-bm__safety">{s.safety}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { content } from '../../site/content';
+  import { MUSCLE_EXERCISES, MUSCLE_SIDES, classesFor, isMuscle, sideFor, type Muscle, type Side } from './logic';
+  import { strings } from './strings';
+
+  const root = document.querySelector<HTMLElement>('[data-bm]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const lang = root.closest('[data-il]')?.getAttribute('data-lang') === 'ar' ? 'ar' : 'en';
+    const s = strings[lang];
+    const c = content[lang];
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel);
+    const titleEl = q<HTMLElement>('[data-bm-title]');
+    const resultEl = q<HTMLElement>('[data-bm-result]');
+    const classesEl = q<HTMLElement>('[data-bm-classes]');
+    const noneEl = q<HTMLElement>('[data-bm-none]');
+    const exEl = q<HTMLElement>('[data-bm-exercises]');
+    if (!titleEl || !resultEl || !classesEl || !noneEl || !exEl) return;
+
+    let selected: Muscle | null = null;
+    let side: Side = 'front';
+
+    const setSide = (next: Side) => {
+      side = next;
+      root.querySelectorAll<HTMLElement>('[data-bm-side]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bmSide === next)));
+      root.querySelectorAll<SVGGElement>('[data-bm-face]').forEach((g) => g.classList.toggle('is-on', g.dataset.bmFace === next));
+    };
+
+    const paint = () => {
+      root.querySelectorAll<HTMLElement>('[data-bm-muscle]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bmMuscle === selected)));
+      root.querySelectorAll<SVGPathElement>('[data-bm-zone]').forEach((z) => z.classList.toggle('is-on', z.dataset.bmZone === selected));
+      if (!selected) {
+        titleEl.textContent = s.pick;
+        resultEl.hidden = true;
+        return;
+      }
+      titleEl.textContent = s.muscles[selected];
+      resultEl.hidden = false;
+
+      const slots = classesFor(selected);
+      classesEl.replaceChildren(
+        ...slots.map((slot) => {
+          const li = document.createElement('li');
+          const when = document.createElement('span');
+          when.className = 'il-bm__when';
+          when.setAttribute('dir', 'ltr');
+          when.textContent = `${c.days.short[slot.day]} ${slot.time}`;
+          const what = document.createElement('span');
+          const coach = c.coaches.list.find((x) => x.id === slot.coach)?.name ?? slot.coach;
+          what.textContent = `${c.classes.names[slot.cls]} · ${coach}`;
+          li.append(when, what);
+          return li;
+        })
+      );
+      noneEl.hidden = slots.length > 0;
+
+      exEl.replaceChildren(
+        ...MUSCLE_EXERCISES[selected].map((id) => {
+          const li = document.createElement('li');
+          li.textContent = (s.exercises as Record<string, string>)[id] ?? id;
+          return li;
+        })
+      );
+    };
+
+    const select = (m: string) => {
+      if (!isMuscle(m)) return;
+      selected = m;
+      if (!MUSCLE_SIDES[m].includes(side)) setSide(sideFor(m, side));
+      paint();
+    };
+
+    root.querySelectorAll<HTMLElement>('[data-bm-muscle]').forEach((b) => b.addEventListener('click', () => select(b.dataset.bmMuscle ?? '')));
+    root.querySelectorAll<HTMLElement>('[data-bm-side]').forEach((b) => b.addEventListener('click', () => setSide(b.dataset.bmSide === 'back' ? 'back' : 'front')));
+    root.querySelectorAll<SVGPathElement>('[data-bm-zone]').forEach((z) => z.addEventListener('click', () => select(z.dataset.bmZone ?? '')));
+    paint();
+  }
+</script>
+
+<style is:global>
+  .il-bm { display: grid; gap: 40px; padding-block: 8px 80px; min-width: 0; }
+  .il-bm__grid { display: grid; gap: 32px; align-items: start; min-width: 0; }
+  .il-bm__fig, .il-bm__panel { min-width: 0; display: grid; gap: 18px; align-content: start; }
+  .il-bm__sides { gap: 10px; }
+  .il-bm__side, .il-bm__pick { min-height: 44px; cursor: pointer; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--chalk); background: transparent; border: 1px solid var(--line-2); padding: 0 18px; }
+  .il:lang(ar) .il-bm__side, .il:lang(ar) .il-bm__pick { font-size: 15px; }
+  .il-bm__side[aria-pressed='true'], .il-bm__pick[aria-pressed='true'] { background: var(--chalk); border-color: var(--chalk); color: var(--ink); }
+  .il-bm__side:focus-visible, .il-bm__pick:focus-visible, .il-bm__zone:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+  .il-bm__svg { width: min(100%, 320px); height: auto; justify-self: center; display: block; }
+  .il-bm__body path { fill: var(--ink-2); stroke: var(--line-2); stroke-width: 1.5; }
+  .il-bm__face { display: none; }
+  .il-bm__face.is-on { display: inline; }
+  .il-bm__zone { fill: transparent; stroke: none; cursor: pointer; transition: fill 0.2s ease; }
+  .il-bm__zone:hover { fill: var(--line-2); }
+  .il-bm__zone.is-on { fill: var(--lime); fill-opacity: 0.85; }
+  .il-bm__list { gap: 10px; padding: 0; margin: 0; list-style: none; }
+  .il-bm__out { display: grid; gap: 14px; align-content: start; padding: clamp(22px, 4vw, 36px); background: var(--ink-2); border: 1px solid var(--line); }
+  .il-bm__sub { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); margin: 10px 0 0; }
+  .il:lang(ar) .il-bm__sub { letter-spacing: 0; font-size: 15px; }
+  .il-bm__classes, .il-bm__exercises { display: grid; gap: 0; padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--line); }
+  .il-bm__classes li, .il-bm__exercises li { padding: 12px 0; border-bottom: 1px solid var(--line); line-height: 1.4; }
+  .il-bm__classes li { display: grid; gap: 2px; }
+  .il-bm__when { font-variant-numeric: tabular-nums; color: var(--lime); font-weight: 700; font-size: 14px; }
+  .il-bm__exercises li { position: relative; padding-inline-start: 18px; }
+  .il-bm__exercises li::before { content: ''; position: absolute; inset-inline-start: 0; top: 1.1em; width: 6px; height: 6px; background: var(--orange); }
+  .il-bm__safety { color: var(--mute); }
+  @media (min-width: 900px) {
+    .il-bm__grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  }
+</style>
