@@ -1,0 +1,168 @@
+---
+// View #/coach-match: pick a goal, a style and a time, and get the four coaches ranked for them.
+import { content } from '../../site/content';
+import { strings } from './strings';
+import { GOALS, STYLES, TIMES } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const c = content[lang];
+---
+<section class="il-view il-cm-view" data-view="coach-match" aria-labelledby="il-h-cm" hidden>
+  <header class="il-wrap il-phead">
+    <p class="il-kicker" data-rv>{s.kicker}</p>
+    <h1 class="il-ptitle" id="il-h-cm" tabindex="-1" data-rv>{s.title}</h1>
+    <p class="il-lede" data-rv>{s.lede}</p>
+  </header>
+
+  <div class="il-wrap il-cm" data-cm>
+    <div class="il-cm__grid">
+      <form class="il-form il-cm__form" novalidate data-cm-form data-rv>
+        <fieldset class="il-field il-field--set">
+          <legend>{s.goalLabel}</legend>
+          <div class="il-chips il-cm__opts">
+            {GOALS.map((g) => (
+              <label class="il-chip il-cm__opt">
+                <input type="radio" name="goal" value={g} data-cm-pref="goal" />
+                <span>{s.goals[g]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset class="il-field il-field--set">
+          <legend>{s.styleLabel}</legend>
+          <div class="il-chips il-cm__opts">
+            <label class="il-chip il-cm__opt">
+              <input type="radio" name="approach" value="" checked data-cm-pref="style" />
+              <span>{s.styles.any}</span>
+            </label>
+            {STYLES.map((st) => (
+              <label class="il-chip il-cm__opt">
+                <input type="radio" name="approach" value={st} data-cm-pref="style" />
+                <span>{s.styles[st]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset class="il-field il-field--set">
+          <legend>{s.timeLabel}</legend>
+          <div class="il-chips il-cm__opts">
+            <label class="il-chip il-cm__opt">
+              <input type="radio" name="time" value="" checked data-cm-pref="time" />
+              <span>{s.times.any}</span>
+            </label>
+            {TIMES.map((t) => (
+              <label class="il-chip il-cm__opt">
+                <input type="radio" name="time" value={t} data-cm-pref="time" />
+                <span>{c.classes.times[t]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <p class="il-rm__note" aria-live="polite" data-cm-status>{s.pick}</p>
+      </form>
+
+      <section class="il-cm__out" aria-labelledby="il-h-cm-out">
+        <h2 class="il-rm__h" id="il-h-cm-out" tabindex="-1">{s.rankTitle}</h2>
+        <ol class="il-cm__list" data-cm-list>
+          {c.coaches.list.map((coach) => (
+            <li class="il-cm__coach" data-cm-coach={coach.id}>
+              <p class="il-cm__rank" data-cm-rank></p>
+              <p class="il-cm__name">{coach.name}</p>
+              <p class="il-cm__role">{coach.role}</p>
+              <ul class="il-cm__reasons" data-cm-reasons></ul>
+              <a class="il-link" href={`#/classes?d=${coach.disc}`}>{s.seeClasses}</a>
+            </li>
+          ))}
+        </ol>
+        <p class="il-rm__note il-cm__safety">{s.note}</p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { profileCoaches, rankCoaches, type Prefs, type Reason } from './logic';
+  import { strings } from './strings';
+
+  const root = document.querySelector<HTMLElement>('[data-cm]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const lang = root.closest('[data-il]')?.getAttribute('data-lang') === 'ar' ? 'ar' : 'en';
+    const s = strings[lang];
+    const statusEl = root.querySelector<HTMLElement>('[data-cm-status]');
+    const listEl = root.querySelector<HTMLElement>('[data-cm-list]');
+    if (!statusEl || !listEl) return;
+    const cards = Array.from(listEl.querySelectorAll<HTMLElement>('[data-cm-coach]'));
+    const profiles = profileCoaches();
+    const reasonText: Record<Reason | 'none', string> = s.reasons;
+
+    /* Read the choices when they are needed: a radio with an unknown value counts as no choice. */
+    const readPrefs = (): Prefs => {
+      const pick = (name: string) => root.querySelector<HTMLInputElement>(`[data-cm-pref="${name}"]:checked`)?.value || undefined;
+      return { goal: pick('goal'), style: pick('style'), time: pick('time') };
+    };
+
+    const render = () => {
+      const ranked = rankCoaches(readPrefs(), profiles);
+      if (!ranked) {
+        statusEl.textContent = s.pick;
+        cards.forEach((card) => {
+          card.querySelector('[data-cm-rank]')!.textContent = '';
+          card.querySelector('[data-cm-reasons]')!.replaceChildren();
+        });
+        return;
+      }
+      statusEl.textContent = '';
+      ranked.forEach((r, i) => {
+        const card = cards.find((c) => c.dataset.cmCoach === r.id);
+        if (!card) return;
+        listEl.append(card);
+        card.querySelector('[data-cm-rank]')!.textContent = s.rank.replace('{n}', String(i + 1));
+        const list = card.querySelector('[data-cm-reasons]')!;
+        const items: string[] = r.reasons.map((reason) => reasonText[reason]);
+        if (items.length === 0) items.push(reasonText.none);
+        list.replaceChildren(
+          ...items.map((text) => {
+            const li = document.createElement('li');
+            li.textContent = text;
+            return li;
+          })
+        );
+      });
+    };
+
+    root.querySelectorAll<HTMLInputElement>('[data-cm-pref]').forEach((input) => input.addEventListener('change', render));
+    root.querySelector('form')?.addEventListener('submit', (e) => e.preventDefault());
+    render();
+  }
+</script>
+
+<style is:global>
+  .il-cm { display: grid; gap: 40px; padding-block: 8px 80px; min-width: 0; }
+  .il-cm__grid { display: grid; gap: 32px; align-items: start; min-width: 0; }
+  .il-cm__form, .il-cm__out { min-width: 0; }
+  .il-cm__out { display: grid; gap: 22px; align-content: start; padding: clamp(22px, 4vw, 40px); background: var(--ink-2); border: 1px solid var(--line); }
+  .il-cm__opts { gap: 10px; }
+  .il-cm__opt { position: relative; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; }
+  .il-cm__opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  .il-cm__opt:has(input:checked) { background: var(--chalk); border-color: var(--chalk); color: var(--ink); }
+  .il-cm__opt:has(input:focus-visible) { outline: 3px solid var(--lime); outline-offset: 3px; }
+  /* chips are labels, so override the shared .il-field label rule (uppercase, no padding) */
+  .il-cm__opts .il-cm__opt { padding: 0 18px; font-size: 14.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--chalk); }
+  .il:lang(ar) .il-cm__opts .il-cm__opt { font-size: 15px; }
+  .il-cm__list { display: grid; gap: 0; border-top: 1px solid var(--line); padding: 0; margin: 0; list-style: none; }
+  .il-cm__coach { display: grid; gap: 6px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .il-cm__rank { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lime); min-height: 1.2em; margin: 0; }
+  .il:lang(ar) .il-cm__rank { letter-spacing: 0; font-size: 14px; }
+  .il-cm__name { font-family: var(--fd); font-weight: var(--fdw); font-size: 1.5rem; line-height: 1.1; margin: 0; }
+  .il-cm__role { color: var(--mute); margin: 0; }
+  .il-cm__reasons { display: grid; gap: 4px; margin: 4px 0; padding: 0; list-style: none; }
+  .il-cm__reasons li { position: relative; padding-inline-start: 16px; font-size: 14.5px; color: var(--chalk); }
+  .il-cm__reasons li::before { content: ''; position: absolute; inset-inline-start: 0; top: 0.55em; width: 6px; height: 6px; background: var(--orange); }
+  .il-cm__safety { color: var(--mute); }
+  @media (min-width: 900px) {
+    .il-cm__grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  }
+</style>

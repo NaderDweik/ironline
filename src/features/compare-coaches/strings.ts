@@ -1,0 +1,73 @@
+// Copy for the coach matcher. Arabic mirrors the English keys one to one.
+const en = {
+  kicker: 'Find your coach',
+  title: 'Match yourself with a coach',
+  lede: 'Tell us your goal, the style you like and when you train. We rank the four coaches by how well they fit, using their real timetable.',
+  goalLabel: 'Your goal',
+  styleLabel: 'The style you like',
+  timeLabel: 'When you train',
+  goals: {
+    strength: 'Get stronger',
+    conditioning: 'Fitter, with fat-loss work',
+    boxing: 'Boxing and footwork',
+    mobility: 'Move better and recover',
+  },
+  styles: {
+    any: 'No preference',
+    technique: 'Careful form feedback',
+    intensity: 'High energy and pace',
+    gentle: 'Calm and steady',
+  },
+  times: { any: 'Any time' },
+  pick: 'Choose a goal to rank the coaches. Style and time are optional.',
+  rankTitle: 'Your ranking',
+  rank: 'Rank {n}',
+  reasons: {
+    goal: 'Teaches classes for this goal',
+    style: 'Fits the style you chose',
+    time: 'Has classes at this time',
+    none: 'Fewer matches for these choices',
+  },
+  seeClasses: 'See their classes',
+  note: 'A starting point, not a promise. Your first session with any coach begins with a short movement check.',
+  link: 'Find your coach',
+  footer: 'Coach match',
+};
+
+export const strings = {
+  en,
+  ar: {
+    kicker: 'اعثر على مدربك',
+    title: 'طابِق نفسك مع مدرب',
+    lede: 'أخبرنا بهدفك والأسلوب الذي تفضّله ووقت تدريبك. نرتّب المدربين الأربعة حسب مدى ملاءمتهم، بالاعتماد على جدولهم الفعلي.',
+    goalLabel: 'هدفك',
+    styleLabel: 'الأسلوب الذي تفضّله',
+    timeLabel: 'وقت تدريبك',
+    goals: {
+      strength: 'أن تصبح أقوى',
+      conditioning: 'لياقة أفضل مع تمارين حرق الدهون',
+      boxing: 'الملاكمة والحركة على القدمين',
+      mobility: 'حركة أفضل وتعافٍ أسرع',
+    },
+    styles: {
+      any: 'لا تفضيل',
+      technique: 'تصحيح دقيق للوضعيات',
+      intensity: 'طاقة عالية وإيقاع سريع',
+      gentle: 'هادئ ومستقر',
+    },
+    times: { any: 'في أي وقت' },
+    pick: 'اختر هدفاً لترتيب المدربين. الأسلوب والوقت اختياريان.',
+    rankTitle: 'ترتيبك',
+    rank: 'المرتبة {n}',
+    reasons: {
+      goal: 'يدرّب حصصاً تناسب هذا الهدف',
+      style: 'يناسب الأسلوب الذي اخترته',
+      time: 'لديه حصص في هذا الوقت',
+      none: 'تطابق أقل مع هذه الاختيارات',
+    },
+    seeClasses: 'شاهد حصصه',
+    note: 'نقطة انطلاق وليست وعداً. تبدأ أول حصة مع أي مدرب بفحص قصير للحركة.',
+    link: 'اعثر على مدربك',
+    footer: 'مطابقة المدرب',
+  } satisfies typeof en,
+};

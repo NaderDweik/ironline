@@ -234,6 +234,12 @@ const c = content[lang];
     qa('[data-wu-area]').forEach((i) => i.addEventListener('change', renderPlan));
     qa('[data-wu-len]').forEach((i) => i.addEventListener('change', renderPlan));
     startBtn.addEventListener('click', start);
+    /* Leaving the page pauses the countdown, so it does not run on unseen. */
+    window.addEventListener('hashchange', () => setTimeout(() => {
+      if (!running || root.offsetParent !== null) return;
+      stopRun();
+      showPosition();
+    }));
     nextBtn.addEventListener('click', nextStep);
     root.querySelector('form')?.addEventListener('submit', (e) => e.preventDefault());
     renderPlan();
