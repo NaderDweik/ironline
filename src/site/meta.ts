@@ -34,6 +34,7 @@ export const meta: DemoMeta = {
       'Warm-up builder by class and sore areas, with a guided countdown',
       'Coach matcher: goal, style and time give a ranked coach list',
       'Muscle map: tap a muscle to see its classes and gentle exercises',
+      '30-day challenge with a daily task, a tick, a streak and recovery days',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -51,12 +52,13 @@ export const meta: DemoMeta = {
       'إعداد إحماء حسب الحصة والمناطق المتعبة، مع عدّ تنازلي إرشادي',
       'مطابقة مع مدرب حسب الهدف والأسلوب والوقت، مع ترتيب للمدربين الأربعة',
       'خريطة العضلات: اضغط على عضلة لترى حصصها وتمارين لطيفة لها',
+      'تحدٍ لمدة 30 يوماً: مهمة يومية وعلامة تنجزها وسلسلة وأيام استشفاء',
     ],
   },
-  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map'],
+  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge'],
   pages: {
-    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner', 'Lift log', 'Warm-up builder', 'Coach match', 'Muscle map'],
-    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع', 'سجل الرفعات', 'إعداد الإحماء', 'مطابقة المدرب', 'خريطة العضلات'],
+    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner', 'Lift log', 'Warm-up builder', 'Coach match', 'Muscle map', 'Challenge'],
+    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع', 'سجل الرفعات', 'إعداد الإحماء', 'مطابقة المدرب', 'خريطة العضلات', 'التحدي'],
   },
   palette: [
     { name: { en: 'Iron black', ar: 'أسود الحديد' }, hex: '#0e0e0d' },

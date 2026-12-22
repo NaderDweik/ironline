@@ -34,6 +34,8 @@ import CompareCoaches from '../features/compare-coaches/CompareCoaches.astro';
 import { strings as coachMatch } from '../features/compare-coaches/strings';
 import BodyMap from '../features/body-map/BodyMap.astro';
 import { strings as muscles } from '../features/body-map/strings';
+import Challenge from '../features/challenge/Challenge.astro';
+import { strings as challenge } from '../features/challenge/strings';
 import ThemeToggle from '../features/light-mode/ThemeToggle.astro';
 import { strings as planner } from '../features/week-planner/strings';
 
@@ -263,6 +265,7 @@ const split3 = splits['3'];
           <a class="il-chip" href="#/week-planner">{planner[lang].link}</a>
           <a class="il-chip" href="#/warm-up">{warm[lang].link}</a>
           <a class="il-chip" href="#/body-map">{muscles[lang].link}</a>
+          <a class="il-chip" href="#/challenge">{challenge[lang].link}</a>
         </nav>
       </header>
 
@@ -628,6 +631,7 @@ const split3 = splits['3'];
     <WarmupBuilder lang={lang} />
     <CompareCoaches lang={lang} />
     <BodyMap lang={lang} />
+    <Challenge lang={lang} />
 
     <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
       <header class="il-wrap il-phead">
@@ -684,6 +688,7 @@ const split3 = splits['3'];
             <li><a href="#/warm-up">{warm[lang].footer}</a></li>
             <li><a href="#/coach-match">{coachMatch[lang].footer}</a></li>
             <li><a href="#/body-map">{muscles[lang].footer}</a></li>
+            <li><a href="#/challenge">{challenge[lang].footer}</a></li>
           </ul>
         </div>
       </div>
