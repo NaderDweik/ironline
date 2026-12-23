@@ -11,6 +11,7 @@ import {
   planPrices,
   splits,
   splitClass,
+  bookingsKey,
   type CoachId,
   type PlanId,
 } from './content';
@@ -36,6 +37,8 @@ import BodyMap from '../features/body-map/BodyMap.astro';
 import { strings as muscles } from '../features/body-map/strings';
 import Challenge from '../features/challenge/Challenge.astro';
 import { strings as challenge } from '../features/challenge/strings';
+import ClassCalendar from '../features/class-calendar/ClassCalendar.astro';
+import { strings as calendar } from '../features/class-calendar/strings';
 import ThemeToggle from '../features/light-mode/ThemeToggle.astro';
 import { strings as planner } from '../features/week-planner/strings';
 
@@ -266,6 +269,7 @@ const split3 = splits['3'];
           <a class="il-chip" href="#/warm-up">{warm[lang].link}</a>
           <a class="il-chip" href="#/body-map">{muscles[lang].link}</a>
           <a class="il-chip" href="#/challenge">{challenge[lang].link}</a>
+          <a class="il-chip" href="#/class-calendar">{calendar[lang].link}</a>
         </nav>
       </header>
 
@@ -632,6 +636,7 @@ const split3 = splits['3'];
     <CompareCoaches lang={lang} />
     <BodyMap lang={lang} />
     <Challenge lang={lang} />
+    <ClassCalendar lang={lang} />
 
     <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
       <header class="il-wrap il-phead">
@@ -689,6 +694,7 @@ const split3 = splits['3'];
             <li><a href="#/coach-match">{coachMatch[lang].footer}</a></li>
             <li><a href="#/body-map">{muscles[lang].footer}</a></li>
             <li><a href="#/challenge">{challenge[lang].footer}</a></li>
+            <li><a href="#/class-calendar">{calendar[lang].footer}</a></li>
           </ul>
         </div>
       </div>
@@ -714,6 +720,7 @@ const split3 = splits['3'];
     splits,
     splitClass,
     disciplines,
+    bookingsKey,
     type Billing,
     type ClassSlot,
     type CoachId,
@@ -854,7 +861,7 @@ const split3 = splits['3'];
     };
 
     /* ---------- timetable ---------- */
-    const KEY = 'ironline-bookings-v1';
+    const KEY = bookingsKey;
     type State = { booked: string[]; wait: string[] };
     const slotById = new Map<string, ClassSlot>(schedule.map((s) => [s.id, s]));
     const load = (): State => {
@@ -877,6 +884,7 @@ const split3 = splits['3'];
       } catch {
         /* ignore */
       }
+      document.dispatchEvent(new CustomEvent('il:bookings'));
     };
     let st = load();
 
