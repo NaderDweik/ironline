@@ -22,6 +22,8 @@ export type SplitKey = 'F' | 'U' | 'L' | 'P' | 'Pl' | 'C' | 'R';
 
 export const disciplines: Discipline[] = ['strength', 'hiit', 'spin', 'boxing', 'mobility'];
 export const timesOfDay: TimeOfDay[] = ['morning', 'midday', 'evening'];
+/** localStorage key for the visitor's bookings on this device (shared by the timetable and the calendar). */
+export const bookingsKey = 'ironline-bookings-v1';
 export const coachIds: CoachId[] = ['laith', 'dana', 'omar', 'sara'];
 
 export const classDiscipline: Record<ClassKey, Discipline> = {

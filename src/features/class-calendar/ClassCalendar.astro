@@ -1,0 +1,190 @@
+---
+// View #/class-calendar: the visitor's booked classes, each one downloadable as a calendar file.
+import { content } from '../../site/content';
+import { strings } from './strings';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const c = content[lang];
+const cfg = {
+  lang,
+  labels: { addOne: s.addOne, addOneLabel: s.addOneLabel, addAll: s.addAll, downloaded: s.downloaded, downloadedAll: s.downloadedAll },
+  days: c.days.short,
+  names: c.classes.names,
+  coaches: Object.fromEntries(c.coaches.list.map((x) => [x.id, x.name])),
+  arrive: c.classes.arrive,
+  place: c.footer.address.join(', '),
+};
+---
+<section class="il-view il-cal-view" data-view="class-calendar" aria-labelledby="il-h-cal" hidden>
+  <header class="il-wrap il-phead">
+    <p class="il-kicker" data-rv>{s.kicker}</p>
+    <h1 class="il-ptitle" id="il-h-cal" tabindex="-1" data-rv>{s.title}</h1>
+    <p class="il-lede" data-rv>{s.lede}</p>
+  </header>
+
+  <div class="il-wrap il-cal" data-cal data-cal-cfg={JSON.stringify(cfg)}>
+    <section class="il-cal__panel" aria-labelledby="il-h-cal-list" data-rv>
+      <h2 class="il-rm__h" id="il-h-cal-list" tabindex="-1">{s.listTitle}</h2>
+      <p class="il-cal__empty" data-cal-empty hidden>
+        {s.empty} <a class="il-link" href="#/classes">{s.toTimetable}</a>
+      </p>
+      <ul class="il-cal__list" data-cal-list></ul>
+      <div class="il-cal__ctrl" data-cal-all-wrap hidden>
+        <button type="button" class="il-btn il-btn--lime" data-cal-all>{s.addAll}</button>
+      </div>
+      <p class="il-rm__note" aria-live="polite" data-cal-status></p>
+      <p class="il-rm__note">{s.note}</p>
+    </section>
+  </div>
+</section>
+
+<script>
+  import { schedule, bookingsKey, type ClassSlot } from '../../site/content';
+  import { ammanNow, buildCalendar, nextOccurrence, parseBookings, stampOf, type CalendarEvent } from './logic';
+
+  type Cfg = {
+    lang: string;
+    labels: Record<'addOne' | 'addOneLabel' | 'addAll' | 'downloaded' | 'downloadedAll', string>;
+    days: string[];
+    names: Record<string, string>;
+    coaches: Record<string, string>;
+    arrive: string;
+    place: string;
+  };
+
+  const root = document.querySelector<HTMLElement>('[data-cal]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const { lang, labels, days, names, coaches, arrive, place } = JSON.parse(root.dataset.calCfg ?? '{}') as Cfg;
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel);
+    const listEl = q<HTMLElement>('[data-cal-list]');
+    const emptyEl = q<HTMLElement>('[data-cal-empty]');
+    const allWrap = q<HTMLElement>('[data-cal-all-wrap]');
+    const allBtn = q<HTMLButtonElement>('[data-cal-all]');
+    const statusEl = q<HTMLElement>('[data-cal-status]');
+    if (!listEl || !emptyEl || !allWrap || !allBtn || !statusEl) return;
+    const dateFmt = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+
+    /* Read when used, so a class booked a moment ago is listed without a reload. */
+    const readBooked = (): string[] => {
+      try {
+        return parseBookings(JSON.parse(window.localStorage.getItem(bookingsKey) ?? 'null'), schedule);
+      } catch {
+        return []; // storage unavailable or junk: nothing booked here
+      }
+    };
+    const slotOf = new Map<string, ClassSlot>(schedule.map((x) => [x.id, x]));
+
+    /* Next dates are worked out when they are needed, so a class that has started is not offered for today. */
+    const upcoming = () => {
+      const now = new Date();
+      const today = ammanNow(now);
+      return readBooked()
+        .map((id) => slotOf.get(id)!)
+        .map((slot) => ({ slot, key: nextOccurrence(slot, today) }))
+        .sort((a, b) => a.key.localeCompare(b.key) || a.slot.time.localeCompare(b.slot.time));
+    };
+
+    const eventFor = (slot: ClassSlot, key: string): CalendarEvent => ({
+      id: slot.id,
+      key,
+      time: slot.time,
+      minutes: slot.dur,
+      summary: `${names[slot.cls]} · ${coaches[slot.coach]}`,
+      location: place,
+      description: arrive,
+    });
+
+    const dayLabel = (key: string) => {
+      const [y, m, d] = key.split('-').map(Number);
+      return dateFmt.format(new Date(Date.UTC(y, m - 1, d)));
+    };
+    const weekdayOf = (key: string) => {
+      const [y, m, d] = key.split('-').map(Number);
+      return days[(new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 1) % 7];
+    };
+
+    const download = (text: string, name: string) => {
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const render = () => {
+      const items = upcoming();
+      listEl.replaceChildren();
+      items.forEach(({ slot, key }) => {
+        const li = document.createElement('li');
+        li.className = 'il-cal__item';
+        const when = document.createElement('span');
+        when.className = 'il-cal__when';
+        when.setAttribute('dir', 'ltr');
+        when.textContent = `${weekdayOf(key)} ${dayLabel(key)} · ${slot.time}`;
+        const what = document.createElement('span');
+        what.className = 'il-cal__what';
+        what.textContent = `${names[slot.cls]} · ${coaches[slot.coach]}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'il-btn il-btn--ghost il-cal__add';
+        btn.textContent = labels.addOne;
+        btn.setAttribute('aria-label', fill(labels.addOneLabel, { name: names[slot.cls], date: `${weekdayOf(key)} ${dayLabel(key)}` }));
+        btn.addEventListener('click', () => {
+          // worked out again on the click, in case the day has moved on since the list was drawn
+          const fresh = upcoming().find((x) => x.slot.id === slot.id) ?? { slot, key };
+          const file = `ironline-${slot.id}-${fresh.key.replace(/-/g, '')}.ics`;
+          download(buildCalendar([eventFor(fresh.slot, fresh.key)], stampOf(new Date())), file);
+          statusEl.textContent = labels.downloaded;
+        });
+        const text = document.createElement('span');
+        text.className = 'il-cal__text';
+        text.append(when, what);
+        li.append(text, btn);
+        listEl.append(li);
+      });
+      const any = items.length > 0;
+      emptyEl.hidden = any;
+      allWrap.hidden = !any;
+      allBtn.textContent = fill(labels.addAll, { n: items.length });
+      listEl.hidden = !any;
+    };
+
+    allBtn.addEventListener('click', () => {
+      const items = upcoming();
+      if (items.length === 0) return;
+      const events = items.map(({ slot, key }) => eventFor(slot, key));
+      download(buildCalendar(events, stampOf(new Date())), 'ironline-booked-classes.ics');
+      statusEl.textContent = fill(labels.downloadedAll, { n: events.length });
+    });
+
+    /* Re-read the day when the visitor comes back to the tab. */
+    window.addEventListener('focus', render);
+    window.addEventListener('hashchange', render);
+    document.addEventListener('il:bookings', render);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') render();
+    });
+    render();
+  }
+</script>
+
+<style is:global>
+  .il-cal { display: grid; padding-block: 8px 80px; min-width: 0; }
+  .il-cal__panel { display: grid; gap: 18px; align-content: start; min-width: 0; padding: clamp(22px, 4vw, 40px); background: var(--ink-2); border: 1px solid var(--line); }
+  .il-cal__empty { margin: 0; color: var(--chalk); }
+  .il-cal__list { display: grid; gap: 0; padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--line); }
+  .il-cal__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .il-cal__text { display: grid; gap: 2px; min-width: 0; }
+  .il-cal__when { font-variant-numeric: tabular-nums; color: var(--lime); font-weight: 700; font-size: 14px; }
+  .il-cal__what { font-weight: 600; line-height: 1.4; }
+  .il-cal__add { min-height: 44px; min-width: 170px; }
+  .il-cal__ctrl { display: flex; flex-wrap: wrap; gap: 12px; }
+  .il-cal__ctrl .il-btn { min-height: 48px; }
+</style>
