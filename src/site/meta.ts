@@ -36,6 +36,7 @@ export const meta: DemoMeta = {
       'Muscle map: tap a muscle to see its classes and gentle exercises',
       '30-day challenge with a daily task, a tick, a streak and recovery days',
       'Class calendar: booked classes as calendar files, one or all',
+      'Search palette (Ctrl/Cmd+K) for pages, classes and coaches',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -55,6 +56,7 @@ export const meta: DemoMeta = {
       'خريطة العضلات: اضغط على عضلة لترى حصصها وتمارين لطيفة لها',
       'تحدٍ لمدة 30 يوماً: مهمة يومية وعلامة تنجزها وسلسلة وأيام استشفاء',
       'تقويم الحصص: الحصص المحجوزة كملفات تقويم، واحدة أو كلها',
+      'بحث سريع (Ctrl/Cmd+K) عن الصفحات والحصص والمدربين',
     ],
   },
   views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge', 'class-calendar'],

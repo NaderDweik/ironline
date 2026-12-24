@@ -39,6 +39,8 @@ import Challenge from '../features/challenge/Challenge.astro';
 import { strings as challenge } from '../features/challenge/strings';
 import ClassCalendar from '../features/class-calendar/ClassCalendar.astro';
 import { strings as calendar } from '../features/class-calendar/strings';
+import CommandPalette from '../features/command-palette/CommandPalette.astro';
+import { strings as palette } from '../features/command-palette/strings';
 import ThemeToggle from '../features/light-mode/ThemeToggle.astro';
 import { strings as planner } from '../features/week-planner/strings';
 
@@ -637,6 +639,7 @@ const split3 = splits['3'];
     <BodyMap lang={lang} />
     <Challenge lang={lang} />
     <ClassCalendar lang={lang} />
+    <CommandPalette lang={lang} />
 
     <section class="il-view il-missing" data-view="missing" aria-labelledby="il-h-missing" hidden>
       <header class="il-wrap il-phead">
@@ -702,6 +705,7 @@ const split3 = splits['3'];
       <div class="il-foot__bar">
         <p>{t.footer.rights}</p>
         <ThemeToggle lang={lang} />
+        <button type="button" class="il-foot__top" data-cp-open>{palette[lang].open}</button>
         <button type="button" class="il-foot__top" data-il-top>{t.footer.top}<Icon name="arrow" size={16} /></button>
       </div>
     </div>
