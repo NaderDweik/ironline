@@ -37,6 +37,7 @@ export const meta: DemoMeta = {
       '30-day challenge with a daily task, a tick, a streak and recovery days',
       'Class calendar: booked classes as calendar files, one or all',
       'Search palette (Ctrl/Cmd+K) for pages, classes and coaches',
+      'Comfort settings: text size, stronger contrast, a plain font and reduced motion',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -57,12 +58,13 @@ export const meta: DemoMeta = {
       'تحدٍ لمدة 30 يوماً: مهمة يومية وعلامة تنجزها وسلسلة وأيام استشفاء',
       'تقويم الحصص: الحصص المحجوزة كملفات تقويم، واحدة أو كلها',
       'بحث سريع (Ctrl/Cmd+K) عن الصفحات والحصص والمدربين',
+      'إعدادات الراحة: حجم النص وتباين أقوى وخط بسيط وحركة أقل',
     ],
   },
-  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge', 'class-calendar'],
+  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge', 'class-calendar', 'comfort'],
   pages: {
-    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner', 'Lift log', 'Warm-up builder', 'Coach match', 'Muscle map', 'Challenge', 'Class calendar'],
-    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع', 'سجل الرفعات', 'إعداد الإحماء', 'مطابقة المدرب', 'خريطة العضلات', 'التحدي', 'تقويم الحصص'],
+    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner', 'Lift log', 'Warm-up builder', 'Coach match', 'Muscle map', 'Challenge', 'Class calendar', 'Comfort settings'],
+    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع', 'سجل الرفعات', 'إعداد الإحماء', 'مطابقة المدرب', 'خريطة العضلات', 'التحدي', 'تقويم الحصص', 'إعدادات الراحة'],
   },
   palette: [
     { name: { en: 'Iron black', ar: 'أسود الحديد' }, hex: '#0e0e0d' },
