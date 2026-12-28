@@ -1,0 +1,266 @@
+---
+import type { Lang } from '../../types';
+import { content, billingMonths } from '../../site/content';
+import { strings } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = strings[lang];
+const plans = content[lang].plans.list.map((p) => ({ id: p.id, name: p.name }));
+const copy = JSON.stringify({ s, plans, lang, months: billingMonths });
+---
+<section class="il-view kt-view" data-view="membership" aria-labelledby="kt-h-membership" hidden>
+  <div class="il-wrap" data-kt-membership data-copy={copy}>
+    <p class="il-kicker">{s.kicker}</p>
+    <h1 class="il-h2" id="kt-h-membership" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+    <div class="mr-layout">
+      <div class="kt-card">
+        <label class="kt-field">{s.plan}
+          <select name="plan">{plans.map((p) => <option value={p.id}>{p.name}</option>)}</select>
+        </label>
+        <label class="kt-field">{s.billing}
+          <select name="billing">
+            <option value="monthly">{s.billMonthly}</option>
+            <option value="six">{s.billSix}</option>
+            <option value="yearly">{s.billYearly}</option>
+          </select>
+        </label>
+        <label class="kt-field">{s.start}
+          <input type="date" name="start" required />
+        </label>
+        <fieldset class="mr-seg">
+          <legend>{s.action}</legend>
+          <label><input type="radio" name="action" value="freeze" checked />{s.freeze}</label>
+          <label><input type="radio" name="action" value="upgrade" />{s.upgrade}</label>
+          <label><input type="radio" name="action" value="cancel" />{s.cancel}</label>
+        </fieldset>
+        <label class="kt-field" data-kt-show="freeze">{s.days}
+          <input type="number" name="days" min="1" max="30" step="1" value="14" inputmode="numeric" />
+        </label>
+        <label class="kt-field" data-kt-show="upgrade" hidden>{s.to}
+          <select name="to">{plans.map((p) => <option value={p.id}>{p.name}</option>)}</select>
+        </label>
+        <label class="kt-field">{s.on}
+          <input type="date" name="on" required />
+        </label>
+        <p class="kt-lead">{s.pick}</p>
+      </div>
+      <div class="kt-card mr-cal">
+        <div class="mr-head">
+          <button class="il-btn il-btn--ghost" type="button" data-kt-prev aria-label={s.prev}>‹</button>
+          <h2 data-kt-month aria-live="polite"></h2>
+          <button class="il-btn il-btn--ghost" type="button" data-kt-next aria-label={s.next}>›</button>
+        </div>
+        <div class="mr-week" aria-hidden="true" data-kt-week></div>
+        <div class="mr-days" role="group" data-kt-days></div>
+        <ul class="mr-legend">
+          <li><span class="mr-key mr-key--in"></span>{s.inPeriod}</li>
+          <li><span class="mr-key mr-key--frozen"></span>{s.frozen}</li>
+          <li><span class="mr-key mr-key--last"></span>{s.lastDay}</li>
+        </ul>
+        <p class="kt-status mr-result" role="status" data-kt-result></p>
+      </div>
+    </div>
+    <section class="kt-card mr-rules" aria-labelledby="kt-h-rules">
+      <h2 id="kt-h-rules">{s.rulesTitle}</h2>
+      <ul class="kt-list">
+        {s.rules.map((r) => <li>{r}</li>)}
+      </ul>
+      <p>{s.rulesNote}</p>
+    </section>
+  </div>
+</section>
+
+<style is:global>
+  .mr-layout { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+  .mr-layout > .kt-card { min-width: 0; }
+  .mr-rules { margin-top: 18px; }
+  .mr-seg { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+  .mr-seg legend { float: inline-start; width: 100%; margin: 0 0 10px; padding: 0; font-weight: 600; }
+  .mr-seg legend + * { clear: both; }
+  .mr-seg label { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 999px; cursor: pointer; font-weight: 600; }
+  .mr-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .mr-seg label:has(input:checked) { background: var(--lime-bg); color: var(--on-accent); border-color: transparent; }
+  .mr-seg label:has(input:focus-visible) { outline: 3px solid currentColor; outline-offset: 3px; }
+  .mr-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .mr-head h2 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+  .mr-head .il-btn { min-width: 44px; min-height: 44px; padding: 0; }
+  .mr-week, .mr-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .mr-week span { font-size: 12px; text-align: center; opacity: 0.7; padding-bottom: 4px; }
+  .mr-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 4px 2px; font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 10px; cursor: pointer; }
+  .mr-day:disabled { cursor: default; opacity: 0.35; }
+  .mr-day:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  .mr-day.mr-in { border-color: color-mix(in srgb, currentColor 40%, transparent); }
+  .mr-empty { min-height: 52px; }
+  .mr-num { font-weight: 700; font-size: 15px; line-height: 1.2; }
+  .mr-cost { font-size: 11px; line-height: 1.2; direction: ltr; font-variant-numeric: tabular-nums; opacity: 0.85; }
+  .mr-day.mr-frozen { background: color-mix(in srgb, var(--orange) 30%, transparent); border: 1px dashed var(--orange); }
+  .mr-day.mr-last { box-shadow: inset 0 -4px 0 var(--orange); }
+  .mr-day.mr-sel { background: var(--lime-bg); color: var(--on-accent); border-color: transparent; }
+  .mr-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 14px; }
+  .mr-legend li { display: inline-flex; align-items: center; gap: 8px; }
+  .mr-key { width: 14px; height: 14px; border-radius: 4px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
+  .mr-key--frozen { background: color-mix(in srgb, var(--orange) 30%, transparent); border: 1px dashed var(--orange); }
+  .mr-key--last { box-shadow: inset 0 -4px 0 var(--orange); }
+  .mr-result { min-height: 3.2em; line-height: 1.5; }
+  .mr-cal .kt-status { margin-top: 10px; }
+</style>
+
+<script>
+  import type { Lang } from '../../types';
+  import { billingMonths, planPrices, type Billing, type PlanId } from '../../site/content';
+  import { addDays, dayKey, FREEZE_MAX, jod, monthCells, parseDay, periodOf, PLAN_ORDER, rule, upgradeFils, type Action, type Outcome } from './logic';
+  import type { strings } from './strings';
+
+  type Copy = (typeof strings)['en'];
+  interface Copied { s: Copy; plans: { id: PlanId; name: string }[]; lang: Lang }
+
+  const root = document.querySelector<HTMLElement>('[data-kt-membership]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const { s, plans, lang } = JSON.parse(root.dataset.copy ?? '{}') as Copied;
+    const locale = lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB';
+    const dateFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+    const monthFmt = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
+    const weekFmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+    const fill = (t: string, v: Record<string, string>) => t.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '');
+    const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const field = <T extends HTMLInputElement | HTMLSelectElement>(name: string) => q<T>(`[name="${name}"]`);
+    const [planIn, billIn, startIn, onIn, daysIn, toIn] = [field<HTMLSelectElement>('plan'), field<HTMLSelectElement>('billing'), field<HTMLInputElement>('start'), field<HTMLInputElement>('on'), field<HTMLInputElement>('days'), field<HTMLSelectElement>('to')];
+    const daysEl = q('[data-kt-days]');
+    const result = q('[data-kt-result]');
+    const name = (id: string) => plans.find((p) => p.id === id)?.name ?? id;
+    const level = (id: string) => PLAN_ORDER.indexOf(id as PlanId);
+    const today = new Date();
+
+    // Defaults are read when the page is used, and only filled in when empty.
+    if (!startIn.value) startIn.value = dayKey(new Date(today.getFullYear(), today.getMonth(), 1));
+    if (!onIn.value) onIn.value = dayKey(today);
+    let view = parseDay(onIn.value) ?? today;
+    let shown = { y: view.getFullYear(), m: view.getMonth() };
+
+    const action = (): Action => (q<HTMLInputElement>('input[name="action"]:checked').value as Action);
+
+    function read() {
+      return {
+        action: action(),
+        plan: planIn.value as PlanId,
+        billing: billIn.value as Billing,
+        start: startIn.value,
+        on: onIn.value,
+        to: toIn.value as PlanId,
+        days: Number(daysIn.value),
+      };
+    }
+
+    function syncTargets(plan: string) {
+      const enabled: string[] = [];
+      Array.from(toIn.options).forEach((o) => {
+        o.disabled = level(o.value) <= level(plan);
+        if (!o.disabled) enabled.push(o.value);
+      });
+      if (toIn.selectedOptions[0]?.disabled && enabled[0]) toIn.value = enabled[0];
+    }
+
+    function describe(d: Date, cost: string | null, state: 'in' | 'out' | 'frozen', selected: boolean) {
+      const date = dateFmt.format(d);
+      if (state === 'out') return fill(s.dayOutside, { date });
+      if (state === 'frozen') return fill(s.dayFrozen, { date });
+      if (cost !== null) return fill(s.dayCost, { date, jod: cost });
+      return selected ? date : fill(s.dayFree, { date });
+    }
+
+    function drawCalendar(req: ReturnType<typeof read>) {
+      q('[data-kt-month]').textContent = monthFmt.format(new Date(shown.y, shown.m, 1));
+      const week = q('[data-kt-week]');
+      if (!week.childElementCount) {
+        // Sunday 4 January 2026 is a Sunday: the header starts there.
+        for (let i = 0; i < 7; i++) {
+          const span = document.createElement('span');
+          span.textContent = weekFmt.format(new Date(2026, 0, 4 + i));
+          week.append(span);
+        }
+      }
+      const start = parseDay(req.start);
+      const period = start ? periodOf(start, req.billing) : null;
+      const on = parseDay(req.on);
+      const planOk = req.action === 'upgrade' && !!req.to && level(req.to) > level(req.plan);
+      const frozenDays = req.action === 'freeze' && on && Number.isInteger(req.days) && req.days >= 1 && req.days <= FREEZE_MAX ? req.days : 0;
+      const lastDay = period ? addDays(period.end, -1) : null;
+
+      daysEl.replaceChildren(...monthCells(shown.y, shown.m).map((d) => {
+        if (!d) {
+          const empty = document.createElement('span');
+          empty.className = 'mr-empty';
+          empty.setAttribute('aria-hidden', 'true');
+          return empty;
+        }
+        const inPeriod = !!period && d >= period.start && d < period.end;
+        const isOn = !!on && dayKey(d) === dayKey(on);
+        const frozen = !!on && frozenDays > 0 && d >= on && d < addDays(on, frozenDays);
+        const cost = inPeriod && planOk ? jod(upgradeFils(req.plan, req.to, req.billing, period!, d)) : null;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = ['mr-day', inPeriod && 'mr-in', frozen && 'mr-frozen', isOn && 'mr-sel', lastDay && req.action === 'cancel' && dayKey(d) === dayKey(lastDay) && 'mr-last'].filter(Boolean).join(' ');
+        b.disabled = !inPeriod;
+        b.dataset.day = dayKey(d);
+        if (isOn) b.setAttribute('aria-current', 'date');
+        b.setAttribute('aria-label', describe(d, cost, frozen ? 'frozen' : inPeriod ? 'in' : 'out', isOn));
+        const num = document.createElement('span');
+        num.className = 'mr-num';
+        num.textContent = String(d.getDate());
+        b.append(num);
+        if (cost !== null) {
+          const c = document.createElement('span');
+          c.className = 'mr-cost';
+          c.textContent = cost;
+          b.append(c);
+        }
+        return b;
+      }));
+    }
+
+    function message(req: ReturnType<typeof read>, o: Outcome): string {
+      if (!o.ok) return s.errors[o.why];
+      if (o.action === 'freeze') return fill(s.freezeOk, { from: dateFmt.format(o.from), last: dateFmt.format(o.last), renewal: dateFmt.format(o.renewal) });
+      if (o.action === 'upgrade') {
+        const next = planPrices[o.to][req.billing] * billingMonths[req.billing];
+        return fill(s.upgradeOk, { plan: name(o.to), on: dateFmt.format(parseDay(req.on)!), jod: jod(o.fils), renewal: dateFmt.format(o.renewal), next: String(next) });
+      }
+      return fill(s.cancelOk, { on: dateFmt.format(parseDay(req.on)!), last: dateFmt.format(o.lastDay) });
+    }
+
+    function render() {
+      const req = read();
+      root.querySelectorAll<HTMLElement>('[data-kt-show]').forEach((el) => { el.hidden = el.dataset.ktShow !== req.action; });
+      syncTargets(req.plan);
+      const r = read();
+      const start = parseDay(r.start);
+      if (start) {
+        const p = periodOf(start, r.billing);
+        onIn.min = dayKey(p.start);
+        onIn.max = dayKey(addDays(p.end, -1));
+      }
+      drawCalendar(r);
+      result.textContent = message(r, rule(r));
+    }
+
+    root.addEventListener('input', (e) => {
+      const t = e.target as HTMLElement;
+      if (t === onIn) { view = parseDay(onIn.value) ?? view; shown = { y: view.getFullYear(), m: view.getMonth() }; }
+      render();
+    });
+    root.addEventListener('change', () => render());
+    daysEl.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-day]');
+      if (!b || b.disabled) return;
+      onIn.value = b.dataset.day!;
+      render();
+      daysEl.querySelector<HTMLButtonElement>(`button[data-day="${onIn.value}"]`)?.focus();
+    });
+    q('[data-kt-prev]').addEventListener('click', () => { shown = shown.m === 0 ? { y: shown.y - 1, m: 11 } : { y: shown.y, m: shown.m - 1 }; render(); });
+    q('[data-kt-next]').addEventListener('click', () => { shown = shown.m === 11 ? { y: shown.y + 1, m: 0 } : { y: shown.y, m: shown.m + 1 }; render(); });
+    render();
+  }
+</script>
