@@ -1,0 +1,222 @@
+---
+import type { Lang } from '../../types';
+import { strings } from './strings';
+import { strings as liftStrings } from '../lift-log/strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = strings[lang];
+const copy = JSON.stringify({ s, lang, liftNames: liftStrings[lang].liftNames });
+---
+<section class="il-view kt-view" data-view="year-in-iron" aria-labelledby="kt-h-year" hidden>
+  <div class="il-wrap" data-kt-year data-copy={copy}>
+    <p class="il-kicker">{s.kicker}</p>
+    <h1 class="il-h2" id="kt-h-year" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+    <div class="yi-layout">
+      <div class="yi-preview">
+        <div class="yi-years" role="group" aria-label={s.years} data-yi-years></div>
+        <canvas class="yi-canvas" width="1080" height="1350" role="img" data-yi-canvas></canvas>
+        <button class="il-btn il-btn--lime" type="button" data-yi-download>{s.download}</button>
+        <p class="kt-status" role="status" data-yi-status></p>
+      </div>
+      <div class="kt-card yi-summary">
+        <p class="yi-example" data-yi-example hidden>{s.exampleNote}</p>
+        <dl class="yi-stats">
+          <div><dt>{s.trainingDays}</dt><dd data-yi-days></dd></div>
+          <div><dt>{s.kilos}</dt><dd data-yi-kilos></dd></div>
+          <div><dt data-yi-third-label></dt><dd data-yi-third></dd></div>
+        </dl>
+        <h2>{s.bests}</h2>
+        <ul class="kt-list" data-yi-bests></ul>
+        <p data-yi-classes-note>{s.classesNote}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .yi-layout { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+  .yi-layout > * { min-width: 0; }
+  .yi-preview { display: grid; gap: 14px; justify-items: start; }
+  .yi-canvas { display: block; width: 100%; max-width: 380px; height: auto; aspect-ratio: 4 / 5; border-radius: 16px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+  .yi-years { display: flex; flex-wrap: wrap; gap: 8px; }
+  .yi-years button { min-height: 44px; min-width: 44px; padding: 8px 18px; font: inherit; font-weight: 700; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 999px; cursor: pointer; }
+  .yi-years button[aria-pressed="true"] { background: var(--lime-bg); color: var(--on-accent); border-color: transparent; }
+  .yi-years button:focus-visible, .yi-preview .il-btn:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  .yi-preview .kt-status { margin: 0; }
+  .yi-example { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; border: 1px dashed var(--orange); line-height: 1.55; }
+  .yi-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin: 0 0 22px; }
+  .yi-stats dt { font-size: 14px; opacity: 0.8; }
+  .yi-stats dd { margin: 4px 0 0; font-family: var(--fd); font-size: clamp(34px, 6vw, 48px); line-height: 1; font-variant-numeric: tabular-nums; }
+  .yi-summary .kt-list li { font-variant-numeric: tabular-nums; }
+  .il-ll__more { margin: 18px 0 0; }
+</style>
+
+<script>
+  import type { Lang } from '../../types';
+  import type { strings } from './strings';
+  import { bookingsKey } from '../../site/content';
+  import { localDay, LIFTS, parseStored, type Lift } from '../lift-log/logic';
+  import { parseBookings } from '../class-calendar/logic';
+  import { exampleRecap, hasSaved, recapFor, type Recap } from './logic';
+
+  type Copy = (typeof strings)['en'];
+  interface Copied { s: Copy; lang: Lang; liftNames: Record<Lift, string> }
+
+  const LIFT_KEY = 'ironline-lifts-v1';
+  const INK = '#0e0e0d';
+  const LIME = '#c8f169';
+  const CHALK = '#f2f0ea';
+  const MUTE = '#a4a39b';
+  const ORANGE = '#ff5a1f';
+
+  const root = document.querySelector<HTMLElement>('[data-kt-year]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const c = JSON.parse(root.dataset.copy ?? '{}') as Copied;
+    const { s, lang } = c;
+    const rtl = lang === 'ar';
+    const numLocale = rtl ? 'ar-u-nu-latn' : 'en-GB';
+    const nf = new Intl.NumberFormat(numLocale);
+    const dayFmt = new Intl.DateTimeFormat(numLocale, { day: 'numeric', month: 'short' });
+    const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const canvas = q<HTMLCanvasElement>('[data-yi-canvas]');
+    const status = q('[data-yi-status]');
+    const fill = (t: string, v: Record<string, string>) => t.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '');
+    const dayOf = (key: string) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); };
+
+    const readJson = (key: string): unknown => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
+
+    const thisYear = new Date().getFullYear();
+    let year = thisYear;
+
+    /** What is saved on this device for the chosen year, or the labelled example when nothing is saved. Read on each use. */
+    function model(): Recap {
+      const today = new Date();
+      const sessions = parseStored(readJson(LIFT_KEY), localDay(today));
+      const booked = parseBookings(readJson(bookingsKey));
+      return hasSaved(sessions, booked)
+        ? recapFor(sessions, booked, year, today.getFullYear())
+        : exampleRecap(year);
+    }
+
+    const bestRows = (m: Recap) => m.bests.map((b) => fill(s.bestLine, { kg: nf.format(b.kg), reps: String(b.reps), date: dayFmt.format(dayOf(b.date)) }));
+
+    function fillSummary(m: Recap) {
+      q('[data-yi-example]').hidden = !m.example;
+      q('[data-yi-days]').textContent = nf.format(m.days);
+      q('[data-yi-kilos]').textContent = nf.format(m.tonnage);
+      q('[data-yi-third-label]').textContent = m.classes === null ? s.sessions : s.classes;
+      q('[data-yi-third]').textContent = nf.format(m.classes ?? m.sessions);
+      q('[data-yi-classes-note]').hidden = m.classes !== null;
+      const list = q('[data-yi-bests]');
+      const rows = bestRows(m);
+      list.replaceChildren(...(rows.length ? rows : [s.noBests]).map((text) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        return li;
+      }));
+    }
+
+    function drawCard(ctx: CanvasRenderingContext2D, m: Recap) {
+      const W = 1080;
+      const H = 1350;
+      const pad = 80;
+      const at = (offset: number) => (rtl ? W - pad - offset : pad + offset);
+      const head = (size: number) => (rtl ? `900 ${size}px Alexandria, Anton, sans-serif` : `${size}px Anton, Impact, sans-serif`);
+      const body = (size: number, weight = 500) => (rtl ? `${weight} ${size}px "Readex Pro", system-ui, sans-serif` : `${weight} ${size}px "Inter Tight", system-ui, sans-serif`);
+      const put = (text: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = rtl ? 'right' : 'left') => {
+        ctx.font = font;
+        ctx.fillStyle = color;
+        ctx.textAlign = align;
+        ctx.fillText(text, x, y);
+      };
+      /** Shrinks a value until it fits its column, so neighbouring numbers never touch. */
+      const fitted = (text: string, x: number, y: number, family: (n: number) => string, size: number, maxW: number, color: string, align?: CanvasTextAlign) => {
+        let n = size;
+        ctx.font = family(n);
+        while (ctx.measureText(text).width > maxW && n > size * 0.55) { n -= 2; ctx.font = family(n); }
+        put(text, x, y, family(n), color, align);
+      };
+      ctx.direction = rtl ? 'rtl' : 'ltr';
+      ctx.fillStyle = INK;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = LIME;
+      ctx.fillRect(rtl ? W - pad - 120 : pad, 96, 120, 8);
+      put(c.s.brand, at(0), 150, head(40), CHALK);
+      put(String(m.year), at(0), 470, head(260), LIME);
+      put(s.card, at(0), 580, head(86), CHALK);
+      if (m.example) put(s.example.toUpperCase(), at(0), 650, body(28, 700), ORANGE);
+      const stats: [string, string][] = [
+        [nf.format(m.days), s.trainingDays],
+        [nf.format(m.tonnage), s.kilos],
+        [nf.format(m.classes ?? m.sessions), m.classes === null ? s.sessions : s.classes],
+      ];
+      stats.forEach(([value, label], i) => {
+        fitted(value, at(i * 330), 780, head, 118, 290, CHALK);
+        put(label, at(i * 330), 840, body(28), MUTE);
+      });
+      ctx.fillStyle = 'rgba(242, 240, 234, 0.2)';
+      ctx.fillRect(pad, 900, W - pad * 2, 2);
+      put(s.bests, at(0), 980, head(46), LIME);
+      const rows = bestRows(m);
+      if (!rows.length) put(s.noBests, at(0), 1050, body(34), MUTE);
+      rows.slice(0, 4).forEach((value, i) => {
+        const y = 1050 + i * 72;
+        fitted(c.liftNames[m.bests[i].lift as Lift] ?? m.bests[i].lift, at(0), y, (n) => body(n, 700), 38, 460, CHALK);
+        fitted(value, at(W - pad * 2), y, (n) => body(n, 500), 34, 520, CHALK, rtl ? 'left' : 'right');
+      });
+      put(s.domain, at(0), 1260, body(28, 600), MUTE);
+    }
+
+    async function paint(m: Recap) {
+      await Promise.all([
+        document.fonts.load('100px Anton'),
+        document.fonts.load('900 100px Alexandria'),
+        document.fonts.load('500 100px "Inter Tight"'),
+        document.fonts.load('500 100px "Readex Pro"'),
+      ]).catch(() => undefined);
+      await document.fonts.ready;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      drawCard(ctx, m);
+      const summary = [`${s.card} ${m.year}`, `${s.trainingDays}: ${nf.format(m.days)}`, `${s.kilos}: ${nf.format(m.tonnage)}`, ...bestRows(m)].join('. ');
+      canvas.setAttribute('aria-label', summary);
+    }
+
+    function render() {
+      const m = model();
+      fillSummary(m);
+      q('[data-yi-years]').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.year) === year)));
+      paint(m);
+    }
+
+    const years = q('[data-yi-years]');
+    [thisYear, thisYear - 1].forEach((y) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.year = String(y);
+      b.textContent = String(y);
+      b.setAttribute('aria-pressed', String(y === year));
+      b.addEventListener('click', () => { year = y; render(); });
+      years.append(b);
+    });
+
+    q('[data-yi-download]').addEventListener('click', () => {
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ironline-year-${year}-${lang}.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        status.textContent = s.saved;
+      }, 'image/png');
+    });
+
+    window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/year-in-iron')) { status.textContent = ''; render(); } });
+    render();
+  }
+</script>
