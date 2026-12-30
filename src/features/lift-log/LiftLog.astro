@@ -2,6 +2,7 @@
 // View #/lift-log: log sets and reps per lift, see personal bests and a progress line. Stored on this device.
 import { strings } from './strings';
 import { LIFTS } from './logic';
+import { strings as yearStrings } from '../year-in-iron/strings';
 interface Props { lang: 'en' | 'ar'; }
 const { lang } = Astro.props;
 const s = strings[lang];
@@ -60,6 +61,7 @@ const s = strings[lang];
         <h2 class="il-rm__h" id="il-h-ll-hist" tabindex="-1">{s.history}</h2>
         <ol class="il-ll__list" data-ll-list></ol>
       </section>
+      <p class="il-ll__more"><a class="il-btn il-btn--ghost" href="#/year-in-iron">{yearStrings[lang].link}</a></p>
     </div>
   </div>
 </section>
