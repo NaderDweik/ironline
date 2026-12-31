@@ -43,6 +43,7 @@ export const meta: DemoMeta = {
       'Membership rules: freeze, upgrade or cancel, priced day by day on a calendar',
       'Guest pass: one code a month, shared as a link that opens on a suitable class',
       'Year in iron: recap card of training days, kilos lifted and personal bests',
+      'Skill sessions: live places for the next two weeks, from the site\'s own API',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -69,12 +70,13 @@ export const meta: DemoMeta = {
       'قواعد العضوية: تجميد أو ترقية أو إلغاء، مُسعّرة يوماً بيوم على تقويم',
       'بطاقة ضيف: رمز واحد في الشهر يُشارك كرابط يفتح على حصة مناسبة',
       'سنتي في الحديد: بطاقة تلخص أيام التدريب والكيلوغرامات وأفضل الأرقام',
+      'جلسات المهارات: الأماكن المتبقية مباشرةً لأسبوعين قادمين',
     ],
   },
-  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge', 'class-calendar', 'comfort', 'offline', 'privacy', 'membership', 'guest-pass', 'year-in-iron'],
+  views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge', 'class-calendar', 'comfort', 'offline', 'privacy', 'membership', 'guest-pass', 'year-in-iron', 'sessions'],
   pages: {
-    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner', 'Lift log', 'Warm-up builder', 'Coach match', 'Muscle map', 'Challenge', 'Class calendar', 'Comfort settings', 'Offline app', 'Privacy centre', 'Membership rules', 'Guest pass', 'Year in iron'],
-    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع', 'سجل الرفعات', 'إعداد الإحماء', 'مطابقة المدرب', 'خريطة العضلات', 'التحدي', 'تقويم الحصص', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'قواعد العضوية', 'بطاقة ضيف', 'سنتي في الحديد'],
+    en: ['Home', 'Classes', 'Plans', 'Coaches', 'Free trial', 'One-rep max', 'Workout timer', 'Week planner', 'Lift log', 'Warm-up builder', 'Coach match', 'Muscle map', 'Challenge', 'Class calendar', 'Comfort settings', 'Offline app', 'Privacy centre', 'Membership rules', 'Guest pass', 'Year in iron', 'Skill sessions'],
+    ar: ['الرئيسية', 'الحصص', 'الاشتراكات', 'المدربون', 'تجربة مجانية', 'أقصى تكرار واحد', 'مؤقت التمرين', 'مخطط الأسبوع', 'سجل الرفعات', 'إعداد الإحماء', 'مطابقة المدرب', 'خريطة العضلات', 'التحدي', 'تقويم الحصص', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'قواعد العضوية', 'بطاقة ضيف', 'سنتي في الحديد', 'جلسات المهارات'],
   },
   palette: [
     { name: { en: 'Iron black', ar: 'أسود الحديد' }, hex: '#0e0e0d' },
