@@ -44,6 +44,7 @@ export const meta: DemoMeta = {
       'Guest pass: one code a month, shared as a link that opens on a suitable class',
       'Year in iron: recap card of training days, kilos lifted and personal bests',
       'Skill sessions: live places for the next two weeks, from the site\'s own API',
+      'Session booking with a code in one short form',
     ],
     ar: [
       'جدول أسبوعي مع فلترة حسب التخصص والوقت',
@@ -71,6 +72,7 @@ export const meta: DemoMeta = {
       'بطاقة ضيف: رمز واحد في الشهر يُشارك كرابط يفتح على حصة مناسبة',
       'سنتي في الحديد: بطاقة تلخص أيام التدريب والكيلوغرامات وأفضل الأرقام',
       'جلسات المهارات: الأماكن المتبقية مباشرةً لأسبوعين قادمين',
+      'حجز الجلسات بنموذج قصير مع رمز للحجز',
     ],
   },
   views: ['', 'classes', 'plans', 'coaches', 'join', 'account', 'one-rep-max', 'workout-timer', 'week-planner', 'lift-log', 'warm-up', 'coach-match', 'body-map', 'challenge', 'class-calendar', 'comfort', 'offline', 'privacy', 'membership', 'guest-pass', 'year-in-iron', 'sessions'],
